@@ -1,0 +1,64 @@
+# dmc4-nx: renut.toml with the in-run A/B. Copy it next to the NRO as dmc4.toml.
+# Credits: Renut's renderer (its author permits reuse in these ports), the renut-nx ultimate base and the ports whose
+# fixes it carries (docs/ultimate-fixes.md), renut-nx, sa2-nx, NetherSX2_nx, battd_nx and the bejeweled3-nx / zuma
+# ports. GPL-3.0 where the sources are.
+
+# Devil May Cry 4 for the Switch: your options. Every other setting is built into the NRO
+# (app/dmc4_switch_defaults.toml). Delete this file and the game writes it again at the next start.
+
+# Samples per pixel of edge smoothing (MSAA): 1 (off, the default), 2 or 4. More gives smoother edges and more GPU work.
+msaa_level = 1
+
+# Frame rate cap: "Off" (the game's own) or "30".
+frame_cap = "Off"
+
+# Language (the console's language numbers): 1 = English.
+user_language = 1
+
+# Face buttons by position, as on an Xbox pad (bottom = A). false = by letter.
+input_xbox_layout = true
+
+# Single Joy-Cons are held sideways (one player: off).
+input_joycon_sideways = false
+# With it, a single Joy-Con's stick is turned for the sideways grip.
+input_joycon_sideways_stick = true
+
+# Button mapping: the Switch buttons that press each Xbox button. Empty = default.
+# Buttons: A B X Y L R ZL ZR PLUS MINUS LSTICK RSTICK UP DOWN LEFT RIGHT SL SR NONE. Example: a = "B, ZR"
+
+# A test's log (dmc4-nx): logs/ next to the NRO, with Renut's report every 10 s (fps from its wall-clock lines).
+# Bring the logs folder back after a test. renut_play.toml is the same without it.
+log_level = "info"
+log_file_writer = true
+# L3 + R3 (both sticks pressed in together) shows or hides the profiler window: frame pacing, the game thread's CPU and
+# waits, Renut's render thread, the GPU, each thread's CPU. While it shows, a line a second goes to
+# logs/rex/rex_overlay.log. For stack sampling as well, put an empty file named perfil_pilas.flag next to the NRO
+# (configs/perfil_pilas.flag in the package) and start the game; delete it for normal runs.
+profiler_overlay_combo = true
+
+# The in-run A/B (banjo_renut_ab_targets): each target is switched off and on for 30 s each, in turn; the 10 s report
+# has a "[renut A/B]" line for each with its halves so far. Target 1 (banjo_renut_precise_barriers) is a Vulkan-only key:
+# it does nothing on the Switch, so its two halves are the control (the console's drift between halves).
+#   25 the lean executor (banjo_renut_fast_draw)      28 render-state numbers by content
+#   22 whole-buffer copies                            26 setters mark only changed values
+#   33 merged draws                                   42 mesh objects
+banjo_renut_ab_targets = "25,28,22,26,33,42,1"
+banjo_renut_ab_s = 30
+
+[input_p1]
+a = ""
+b = ""
+x = ""
+y = ""
+lb = ""
+rb = ""
+lt = ""
+rt = ""
+start = ""
+back = ""
+ls = ""
+rs = ""
+up = ""
+down = ""
+left = ""
+right = ""
