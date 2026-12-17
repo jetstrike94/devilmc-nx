@@ -73,3 +73,71 @@ with ReXGlue, the Switch the goal; work until 10:00 IST on 2026-12-18 without as
   Katamari's count and order). Sampler states: **0x829875D8**, 20 records, after a 4-byte pad at 0x829875D4. Found as the
   runs of records whose two words are code addresses (the getters and setters are leaves without `.pdata`, as in
   Shadow of Mordor). The base's tools/renut_state_tables.py needs N&B's image, which is not on this PC.
+
+## 4. Code generation (2026-12-17)
+
+- Host generator built from this repo (tools/cfg_host.bat, tools/build_host.bat rexglue; VS 18, 793 steps).
+- First codegen (tools/codegen.ps1, 21 s, 325 files): one stop, "Unresolved conditional branch to 0x822D9BFC from
+  0x822D9C64". Three leaf functions without .pdata between 0x822D9798's end and 0x822D9CC8, which the scanner split at
+  their inner targets: declared whole in app/config/renut_funcs.toml (0x822D9BA0, 0x822D9BD0 the seek with its two
+  halves sharing a tail, 0x822D9C98).
+- tools/pointer_fixpoint.py: 136 functions reached only through pointers (stored in data or built with lis/addi),
+  fixpoint after 2 passes, into app/overrides.toml; none of the "built at" ones is jump-table case code. tools/gap_sweep.py:
+  0 (314 candidates, all "no code"). tools/built_ptr_scan.py after the codegen: **0 candidates** (29,851 functions
+  registered, 16,940 in .pdata).
+- tools/post_codegen.py in full: out/post_codegen.log.
+
+## 5. The hook map (2026-12-17)
+
+Method: Shadow of Mordor's (docs in shadow-nx), with this game's tools: `tools/renut_hook_map_dmc4.txt` (one line per
+hook: D3D name, address or `-`, evidence) and `tools/renut_hook_remap_dmc4.py` (shadow-nx's tool at this game's state
+tables) rewrite the five hook files. Result: **313 hooks placed, 0 duplicates, 11 not linked, 32 unhooked as in the
+base.**
+
+- `xdk_sigmatch.py find` with the XDK 2.0.6274 table (N+'s hooks, the same XDK): 272 of 306 found once, 0 ambiguous.
+  The 2.0.5632 and 2.0.6534 tables give leads only (237 and 214).
+- The 222 state setters/getters come from the state tables (render 0x82987118, 101 records; sampler 0x829875D8, 20
+  records). Of them the 6274 table placed 220, **all 220 at the same function**: the tables and the table hits confirm
+  each other.
+- One 6274 hit was wrong: D3DSurface_GetDesc is 0x82163D38 (38 instructions, calls D3D_Get2DSurfaceDesc), not 0x82163DD0
+  (D3DVolume_GetDesc, calls Get3DSurfaceDesc); the other two tables and the link order agree.
+- The rest by hand, each with its shape (out/renut_map/interp.txt has Katamari's link order interpolated onto this
+  game's): Direct3D_CreateDevice 0x821620C0 (the only caller of the device init 0x8217CE78), Swap 0x82164748 (the only
+  VdSwap caller, 358 instructions, Shadow 357), Present 0x82164CE0 (Resolve, then Swap; Swap + Katamari's distance
+  exactly), Resolve 0x821690F8 (914, Katamari's 913), the device init's chain (XenonGpu_Initialize 0x821A1540 after the
+  two -1 words, InitializePresentationParameters 0x8217C9B0, InitializeApiState 0x8217C748, ResetAllState 0x8215F188),
+  Uninitialize 0x8217D0D8 with UnsetAll 0x82161FB0 and BlockUntilIdle 0x82166CE0, SetShaderGPRAllocation 0x821611E0,
+  the gamma setters 0x8215EF50 / 0x8215F018, SetPredication 0x82167998 (stores +12700 / +12704, Katamari's offsets),
+  the raw tiling forms BeginTiling 0x82167B08 (TileCount +12740) and EndTiling 0x82167FA0.
+- Not linked in this game: D3DSurface_UnlockRect, D3DSurface_LockRect, D3DVolume_LockBox, D3D_Lock3DSurface,
+  D3DCubeTexture_GetCubeMapSurface, D3DVolumeTexture_GetVolumeLevel (each Katamari neighbour placed with nothing
+  between), BeginVertices, DrawVerticesUP, DrawIndexedTessellatedVertices (the draw setups' callers are all placed),
+  GetDeviceCaps (no 304-byte constant copy), SetTexture_Inline (no copy of SetTexture's body found).
+- Guest functions Renut calls: GetCurrentThreadId sub_82290B48 (`lwz r11,256(r13); lwz r3,332(r11); blr`), XMemFree
+  sub_828A9410 (the device init's `lis r4,0xB180; li r3,0; bl`).
+- Data words: kGameNoLargePagesVa 0x82B84008 (the game's XPhysicalAlloc 0x82290D38 clears 0x20000000 from the
+  protection while it is set), kHiZOwnerVa 0x82B72168 (CreateSurface sets it, D3DResource_Destroy clears it).
+- Katamari / N&B address hooks elsewhere: renut_engine/hooks.cpp's tile-count hook (sub_821F99C0, mid-function here)
+  gated off as in Shadow (DMC4_NB_ADDRESS_HOOKS); widescreen.cpp and me_ring_wait.cpp are already gated
+  (KATAMARI_BANJO_ADDRESS_HOOKS 0); banjo_pool_lock.cpp, banjo_me_hooks.cpp and the other address-hook files are not
+  in the build. katamari_keys.cpp stays: it only defines the keys of the files not built, off.
+
+## 6. The device layout (2026-12-17)
+
+DMC4 links plain D3D9 of XDK 2.0.6274 and its device is Katamari's (2.0.5632) almost everywhere. Evidence: every
+device offset Renut uses up to the tiling block (public part, packets, render-state shadows, fences, tiling words
+0x3370-0x3394, InKickOff 13216) appears in DMC4's D3D code at the same place, e.g. SetPredication stores +12700 /
++12704 and BeginTiling the TileCount at +12740, as in Katamari. Past it, the private tail moves:
+
+| Katamari | DMC4 | evidence |
+|---|---|---|
+| 0x5700 bytes | 0x5780 | Direct3D_CreateDevice 0x821620C0: `li r3,22400; li r4,128` |
+| 0x3474 .. 0x56E8 | +8 | CommandBuffer 0x34BC (the segment code), the exports 0x34B0.. (the draw setup), GetDisplayMode words 0x34D8.. (0x8217A050), PresentInterval 0x350C (InitializeApiState), Auto surfaces 0x39D8.. (InitializePresentationParameters), critical sections 0x3A50 / 0x3A6C (the device init's RtlInitializeCriticalSection), the no-hardware -1 word 0x3A48, GammaRamp 0x3A8C and pending 0x56EC / 0x56F0 (SetGammaRamp), SwapCount 0x40A0 (Swap), SideBuffer 0x4148 (0x8217CE08), FenceNoWrite 0x540C (Swap and the fence writers), display words 0x5414.., the -1 pair 21540 / 21544, PerfFrequency 21568 (stfs in the device init) |
+| 0x56F8 on | +16 | BehaviorFlags 22280 (CreateDevice's store; InitializeApiState, Swap, render state 100 read it) |
+
+Data: format table 0x82005460 (the layout functions read it), full viewport 0x8200565C (SetSurfaceInfo, the tiling
+functions; {0, 0, 0xFFFF, 0xFFFF, 0.0, 1.0}), global qword 0x829877D8 (0x8217CE08: `ld` then `std r11,10880(r31)`),
+VdGlobalDevice's import slot 0x82000814 (tools/import_census.py on the unpacked image), the state tables above.
+`tools/dmc4_device_remap.py` (58 rules, applied together against the original text) made the change.
+The shift's start between Katamari's 0x33A4 and 0x3474 has no evidence (nothing Renut uses lies there; VerticesRingEnd
+0x3474 only matters to BeginVertices / EndIndexedVertices, which this game does not have).
