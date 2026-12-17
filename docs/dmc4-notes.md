@@ -141,3 +141,17 @@ VdGlobalDevice's import slot 0x82000814 (tools/import_census.py on the unpacked 
 `tools/dmc4_device_remap.py` (58 rules, applied together against the original text) made the change.
 The shift's start between Katamari's 0x33A4 and 0x3474 has no evidence (nothing Renut uses lies there; VerticesRingEnd
 0x3474 only matters to BeginVertices / EndIndexedVertices, which this game does not have).
+
+## 7. The hooks' argument registers (2026-12-17)
+
+tools/arg_regs_compare.py needs the base's Katamari tree, which this PC does not have (the base keeps no
+app/generated). `tools/dmc4_hook_args.py` checks this game's side alone: for each registered hook, the argument
+registers the guest function reads at entry (r3-r10, f1-f13, read before written, up to the first call other than the
+prologue's register-save helpers) against the handler's parameters. Result (out/renut_map/hook_args.txt): **286 match**
+(all 222 state hooks among them), **2 MORE**, 23 LESS.
+
+- MORE: D3DDevice_SetTexture reads r6 and D3DDevice_SetStreamSource r8: both the `UINT64 PendingMask3` argument the
+  handlers' comments name and derive from the sampler / stream number. Not a dropped argument.
+- LESS: the function does not read the register before its first call: parameters passed on unread (pointers handed to
+  a callee, `Flags` the gamma setters keep for later), none a sign of a different signature. Direct3D_CreateDevice
+  reads r4 and r6-r8 only (Adapter in r3 and DeviceType in r5 unused, as in the XDK).

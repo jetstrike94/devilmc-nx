@@ -10,9 +10,10 @@
 # (a fresh profile: an empty folder); -License N passes --license_mask=N (an XBLA game: 1 the full game, 0 the
 # trial; the SDK's default is 0). Not given: not passed.
 param([int]$Seconds = 90, [string]$Name = "run", [int]$Every = 15, [string]$Extra = "", [switch]$Visible,
-      [string]$Game = "D:/beautifulkatamari/game", [int]$License = -1, [string]$UserData = "")
+      [string]$Game = "D:/360ports/X360-Games/DMC4/game", [int]$License = -1, [string]$UserData = "",
+      [string]$Build = "pc")  # shadow-nx's: -Build pc-inplace runs app\out\pc-inplace
 $root = Split-Path -Parent $PSScriptRoot
-$dir = Join-Path $root "app\out\pc"
+$dir = Join-Path $root ("app\out\" + $Build)
 $exe = Join-Path $dir "renut.exe"
 $logs = Join-Path $root "out\pc_runs\$Name"
 New-Item -ItemType Directory -Force $logs | Out-Null
@@ -23,9 +24,11 @@ $args = @("--log_file=$log", "--audio_mute=true", "--window_start_minimized=$min
           "--game_data_root=$Game", "--user_data_root=$(if ($UserData) { $UserData } else { "$root/out/pc_user" })",
           "--nfsmw_captura_cada_s=$Every", "--nfsmw_captura_max=60", "--log_file_writer=false") +
         @(if ($License -ge 0) { "--license_mask=$License" }) +
+        @(if ($Extra -notmatch "--renut_gpu_backend=") { "--renut_gpu_backend=vulkan" }) +
         @($Extra -split ' ' | Where-Object { $_ })
 # banjo-nx (2026-11-19): Start-Process joins -ArgumentList's elements with spaces and quotes none of them, so a path
 # with a space ("D:\Banjo kazooie port\...") split into two arguments and the run wrote no log.
+# dmc4-nx (shadow-nx's, 2026-12-15): the PC port runs Renut's Vulkan back end (the porting brief's PC target).
 $args = @($args | ForEach-Object { if ($_ -match ' ' -and $_ -notmatch '^".*"$') { '"' + $_ + '"' } else { $_ } })
 $style = if ($Visible) { "Normal" } else { "Minimized" }
 $p = Start-Process -FilePath $exe -ArgumentList $args -WorkingDirectory $dir -PassThru -WindowStyle $style `
