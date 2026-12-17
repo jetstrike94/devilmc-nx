@@ -1,3 +1,15 @@
 # dmc4-nx: named functions and function boundaries of Devil May Cry 4 (docs/dmc4-notes.md, "Code generation").
 # Katamari's taken out (2026-12-17).
 [functions]
+# First codegen (2026-12-17): "Unresolved conditional branch to 0x822D9BFC from 0x822D9C64". Three leaf functions without
+# .pdata between 0x822D9798's end and 0x822D9CC8 (tools/ppc_dis.py), which the scanner split at their inner targets
+# (0x822D9C04, 0x822D9C50) and so left the shared tail outside the second:
+#   0x822D9BA0  `lwz r11,8(r3)` ... a getter that tail-calls through the vtable (slot 11, `bctr` at 0x822D9BCC);
+#   0x822D9BD0  a seek on r5 (1 set, 2 add, 3 from the end; `li r3,0; blr` at 0x822D9BFC for any other) in two halves by
+#               a flag of +8: the second half's `bne cr6,0x822D9BFC` at 0x822D9C64 reaches back to the first half's tail,
+#               and its three tails `b 0x8229C438` end at 0x822D9C94;
+#   0x822D9C98  `beqlr` twice, then a tail call to 0x82290B68; ends with the `blr` at 0x822D9CC0 (one word of padding).
+# Declared over their whole bodies (the generator writes no fall-through and refuses overlapping declarations).
+"0x822D9BA0" = { end = 0x822D9BD0 }
+"0x822D9BD0" = { end = 0x822D9C98 }
+"0x822D9C98" = { end = 0x822D9CC4 }
