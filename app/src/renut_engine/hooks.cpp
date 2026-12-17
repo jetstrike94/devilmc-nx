@@ -277,6 +277,10 @@ REXCVAR_DEFINE_BOOL(single_tile, false, "Nuts&Bolts/Graphics",
                     "Experimental: with disable_msaa, draw the frame as one tile instead of predicated tiling. "
                     "Breaks the post-process EDRAM layout (bands at the top and bottom of the screen).");
 
+// dmc4-nx (2026-12-17; shadow-nx's gate): sub_821F99C0 is Nuts & Bolts' tile-count function; in Devil May Cry 4 the
+// address is inside 0x821F8080 (1662 instructions), so the hook would not link. Built only for N&B (single_tile stays
+// as a key, inert).
+#if defined(DMC4_NB_ADDRESS_HOOKS) && DMC4_NB_ADDRESS_HOOKS
 REX_EXTERN(__imp__sub_821F99C0);
 REX_HOOK_RAW(sub_821F99C0) {
   __imp__sub_821F99C0(ctx, base);
@@ -284,3 +288,4 @@ REX_HOOK_RAW(sub_821F99C0) {
     ctx.r3.u64 = 1;
   }
 }
+#endif

@@ -4,6 +4,8 @@
 # table placed 220 of them and all 220 agree with the tables.
 #
 # The XDK 2.0.6274 signature table (tools/xdk_2.0.6274_renut_sigs.json, N+'s hooks; struct mask; found once each):
+#
+# The XDK 2.0.6274 signature table (N+'s hooks; tools/xdk_sigmatch.py find, each found once):
 D3DDevice_AddRef  82161CE8  xdk 2.0.6274 table, found once (device.cpp)
 D3DDevice_AcquireThreadOwnership  82161ED8  xdk 2.0.6274 table, found once (device.cpp)
 D3DDevice_ReleaseThreadOwnership  82161F18  xdk 2.0.6274 table, found once (device.cpp)
@@ -26,7 +28,7 @@ D3D_Lock2DSurface  82163408  xdk 2.0.6274 table, found once (resource.cpp)
 D3DResource_AddRef  8216FF90  xdk 2.0.6274 table, found once (resource.cpp)
 D3DResource_Release  82170008  xdk 2.0.6274 table, found once (resource.cpp)
 D3DResource_GetType  8216F9D0  xdk 2.0.6274 table, found once (resource.cpp)
-D3DSurface_GetDesc  82163DD0  xdk 2.0.6274 table, found once (resource.cpp)
+D3DSurface_GetDesc  82163D38  38 instructions, calls D3D_Get2DSurfaceDesc 82162C80 (Shadow: 38, Katamari 38). The 6274 table's 82163DD0 is D3DVolume_GetDesc (18, calls D3D_Get3DSurfaceDesc 82162D80): the 5632 and 6534 tables and the link order agree
 D3D_Get2DSurfaceDesc  82162C80  xdk 2.0.6274 table, found once (resource.cpp)
 D3D_Get3DSurfaceDesc  82162D80  xdk 2.0.6274 table, found once (resource.cpp)
 D3DBaseTexture_GetLevelCount  82163A00  xdk 2.0.6274 table, found once (resource.cpp)
@@ -57,88 +59,61 @@ D3DDevice_SetScreenExtentQueryMode  8217A078  xdk 2.0.6274 table, found once (st
 D3DDevice_SetVertexShaderConstantB  821609D0  xdk 2.0.6274 table, found once (state.cpp)
 D3DDevice_SetPixelShaderConstantB  82160A30  xdk 2.0.6274 table, found once (state.cpp)
 #
-# Leads from the 2.0.5632 (Katamari) / 2.0.6534 (Poker Smash) tables, each checked by hand below:
-#LEAD D3DDevice_InsertCallback  82166D58  (device.cpp)
-#LEAD D3D_CDevice_KickOff  82166A60  (device.cpp)
-#LEAD D3D_CDevice_BeginRingManual  8210C4B8  (device.cpp)
-#LEAD D3D_CDevice_BlockOnFence  821663F0  (device.cpp)
-#LEAD D3DDevice_DrawVertices  82164E10  (draw.cpp)
-#LEAD D3DDevice_Clear  8216B1B0  (draw.cpp)
-#LEAD D3DDevice_EndTiling  82167FA0  (draw.cpp, unhooked in the base)
-#LEAD D3DDevice_CreateSurface  82163C10  (resource.cpp)
-#LEAD D3DResource_Destroy  8216FA60  (resource.cpp)
-#LEAD D3D_UnlockResource  8216FE80  (resource.cpp)
-#LEAD D3D_LockResource  8216FC48  (resource.cpp)
-#LEAD D3DVertexBuffer_Lock  82170150  (resource.cpp)
-#LEAD D3D_LockSurface  82163340  (resource.cpp)
-#LEAD D3DLineTexture_LockRect  82163AC8  (resource.cpp)
-#LEAD D3DVolume_GetDesc  82163DD0  (resource.cpp)
-#LEAD D3D_GetLevelLayout  821628B8  (resource.cpp)
-#LEAD D3D_GetSubresourceLayout  82162E80  (resource.cpp)
-#LEAD D3DArrayTexture_UnlockRect  82162230  (resource.cpp)
-#LEAD D3DTexture_GetSurfaceLevel  82163A10  (resource.cpp)
-#LEAD D3DDevice_CreateVertexBuffer  82170088  (resource.cpp)
-#LEAD D3DDevice_SetViewport  8215F4F8  (state.cpp)
-#LEAD D3D_SetSurfaceInfo  8215F598  (state.cpp)
-#LEAD D3D_CleanupGprAllocationSetup  82160540  (state.cpp)
-#LEAD D3DDevice_SetClipPlane  8215F0E0  (state.cpp, unhooked in the base)
-#LEAD D3DDevice_SetVertexShaderConstantI  82160A90  (state.cpp, unhooked in the base)
-#LEAD D3DDevice_SetPixelShaderConstantI  82160AE8  (state.cpp, unhooked in the base)
+# Leads from the 2.0.5632 (Katamari) and 2.0.6534 tables, each checked against the link order (Katamari's neighbours
+# placed by the 6274 table, interpolated: out/renut_map/interp.txt) and the body:
+D3DDevice_InsertCallback  82166D58  6534 lead; link order (between BeginRingBig 82166C78 and SetRingBufferParameters 82166DB0)
+D3D_CDevice_KickOff  82166A60  5632 lead; link order exact (KickOffSegment 821668D8 .. IsFencePending 82166B98); the device init and Present call it
+D3D_CDevice_BeginRingManual  8210C4B8  5632 and 6534 leads agree (Katamari's is apart from the D3D block too)
+D3D_CDevice_BlockOnFence  821663F0  5632 lead; link order (est. 82166404)
+D3DDevice_DrawVertices  82164E10  5632 lead; 250 instructions, one of the two callers of the draw setup 821840F8 (with DrawIndexedVertices 821651F8)
+D3DDevice_Clear  8216B1B0  5632 and 6534 leads agree; 48 instructions that call ClearF 8216B088 twice
+D3DDevice_CreateSurface  82163C10  6534 lead; link order (after CreateTexture 82163AF0)
+D3DResource_Destroy  8216FA60  5632 and 6534 agree; link order exact
+D3D_UnlockResource  8216FE80  6534 lead; link order exact; ArrayTexture_UnlockRect tail-calls it
+D3D_LockResource  8216FC48  6534 lead; link order exact; LockSurface calls it
+D3DVertexBuffer_Lock  82170150  5632 and 6534 agree; link order
+D3D_LockSurface  82163340  5632 and 6534 agree; link order exact; calls GetSubresourceLayout and LockResource
+D3DLineTexture_LockRect  82163AC8  5632 and 6534 agree; 6 instructions: (r4..r7 moved up, level 0) then a tail call to D3D_Lock2DSurface 82163408
+D3DVolume_GetDesc  82163DD0  5632 and 6534 agree; 18 instructions, calls D3D_Get3DSurfaceDesc (Shadow 17, Katamari 17)
+D3D_GetLevelLayout  821628B8  6534 lead; link order exact
+D3D_GetSubresourceLayout  82162E80  6534 lead; link order exact
+D3DArrayTexture_UnlockRect  82162230  5632 and 6534 agree; 6 instructions: UnlockResource(texture, +0x20 & ~0xFFF, +0x30 & ~0xFFF) as a tail call
+D3DTexture_GetSurfaceLevel  82163A10  6534 lead; link order (after GetLevelCount 82163A00); 46 instructions, AddRef 8216FF90 of the parent
+D3DDevice_CreateVertexBuffer  82170088  6534 lead; link order (est. 821700B5)
+D3DDevice_SetViewport  8215F4F8  5632 and 6534 agree; link order exact
+D3D_SetSurfaceInfo  8215F598  5632 lead; link order exact; SetRenderTarget 8215F630 calls it
+D3D_CleanupGprAllocationSetup  82160540  6534 lead (Katamari's base sig 0.98); 70 instructions, no .pdata, a tail call to 8215C600
 #
-# No table places these (placed by hand below, or left unhooked with why):
-#TODO D3DDevice_GetDeviceCaps  (device.cpp; Katamari sub_824E6410)
-#TODO D3DDevice_SetGammaRamp  (device.cpp; Katamari sub_824DE218)
-#TODO D3DDevice_SetPWLGamma  (device.cpp; Katamari sub_824DE2F8)
-#TODO Direct3D_CreateDevice  (device.cpp; Katamari sub_824D0598)
-#TODO D3D_XenonGpu_Initialize  (device.cpp; Katamari sub_824ED278)
-#TODO D3D_InitializeApiState  (device.cpp; Katamari sub_824E11A0)
-#TODO D3D_InitializePresentationParameters  (device.cpp; Katamari sub_824E1408)
-#TODO D3D_CDevice_Uninitialize  (device.cpp; Katamari sub_824E1B50)
-#TODO D3DDevice_Swap  (device.cpp; Katamari sub_824E8E90)
-#TODO D3DDevice_DrawIndexedTessellatedVertices  (draw.cpp; Katamari sub_824DA9C0)
-#TODO D3DDevice_DrawVerticesUP  (draw.cpp; Katamari sub_824D9758)
-#TODO D3DDevice_BeginVertices  (draw.cpp; Katamari sub_824D92B8)
-#TODO D3DDevice_Resolve  (draw.cpp; Katamari sub_824F12B8)
-#TODO D3DDevice_Present  (draw.cpp; Katamari sub_824E9428)
-#TODO D3DSurface_UnlockRect  (resource.cpp; Katamari sub_824D0700)
-#TODO D3D_Lock3DSurface  (resource.cpp; Katamari sub_824D1A70)
-#TODO D3DSurface_LockRect  (resource.cpp; Katamari sub_824D25B8)
-#TODO D3DVolume_LockBox  (resource.cpp; Katamari sub_824D2620)
-#TODO D3DCubeTexture_GetCubeMapSurface  (resource.cpp; Katamari sub_824D2160)
-#TODO D3DVolumeTexture_GetVolumeLevel  (resource.cpp; Katamari sub_824D2228)
-#TODO D3DDevice_SetTexture_Inline  (state.cpp; Katamari sub_824A3D40)
-#TODO D3DDevice_SetPredication  (state.cpp; Katamari sub_824EFA58)
-#TODO D3DDevice_SetShaderGPRAllocation  (state.cpp; Katamari sub_824D4CD8)
-#TODO D3DDevice_UnsetAll  (state.cpp; Katamari sub_824D0488)
-#TODO D3D_ResetAllState  (state.cpp; Katamari sub_824DE3C0)
-#TODO D3DDevice_BlockUntilIdle  (state.cpp; Katamari sub_824E0518)
+# By hand (Shadow of Mordor's evidence, docs/shadow-notes.md, for the shapes):
+Direct3D_CreateDevice  821620C0  54 instructions, the only caller of the device init 8217CE78 (RtlInitializeCriticalSection x2, the VdInitializeEngines wrapper 8217CD90, VdIsHSIOTrainingSucceeded)
+D3D_XenonGpu_Initialize  821A1540  116 instructions: the device init's call right after the two -1 words (+21540, +21544); stores the packet words 10428..10768 and the qword +11816
+D3D_InitializePresentationParameters  8217C9B0  144 instructions, the device init's next call: VdQueryVideoMode, the front buffer and depth surface (CreateTexture, CreateSurface), SetRenderTarget; Katamari's follows its InitializeApiState directly, as here
+D3D_InitializeApiState  8217C748  154 instructions (Shadow 154): the device init's next call; SetTexture 82163E18, SetScreenExtentQueryMode 8217A078, SetShaderGPRAllocation 821611E0; writes the predication words +12700 / +12704
+D3D_ResetAllState  8215F188  62 instructions (Shadow 61): the device init's call before VdIsHSIOTrainingSucceeded; reads the predication +12700 / +12704, KickOff, 8215C600, SetScreenExtentQueryMode
+D3D_CDevice_Uninitialize  8217D0D8  116 instructions: UnsetAll, BlockUntilIdle, VdSetSystemCommandBufferGpuIdentifierAddress, VdSetGraphicsInterruptCallback, ExRegisterTitleTerminateNotification, VdShutdownEngines; Release 82161E80 calls it
+D3DDevice_UnsetAll  82161FB0  68 instructions (Shadow 68): SetRenderTarget 8215F630, SetIndices 8215EEC0 and the other unsets; Uninitialize's first call
+D3DDevice_BlockUntilIdle  82166CE0  30 instructions (Shadow 30): Uninitialize's second call
+D3DDevice_SetShaderGPRAllocation  821611E0  58 instructions (Shadow 58): CreateVertexDeclaration 82161158 + Katamari's distance; InitializeApiState calls it
+D3DDevice_Swap  82164748  358 instructions (Shadow 357): the only caller of VdSwap
+D3DDevice_Present  82164CE0  76 instructions: Resolve 821690F8 then Swap 82164748 (its last call); Swap + Katamari's distance (0x598) exactly
+D3DDevice_Resolve  821690F8  914 instructions (Katamari's whole Resolve 913); Present calls it; calls the draw setup 82182C28 twice
+D3DDevice_SetGammaRamp  8215EF50  50 instructions (Shadow 52): after SetIndices 8215EEC0 as in Katamari; a converter 82179C98, a compare, memcpy
+D3DDevice_SetPWLGamma  8215F018  50 instructions (Shadow 52): the same with the converter 82179D30
+D3DDevice_SetPredication  82167998  92 instructions (Shadow 92): stores the predication +12700 / +12704 (Katamari's offsets); 17 callers
 #
-# Unhooked in the base too and in no table:
-#  D3DDevice_BlockOnFence  (device.cpp)
-#  D3DResource_GetDevice  (device.cpp)
-#  D3D_IsFusion  (device.cpp)
-#  D3D_CDevice_AllocateInlineData  (device.cpp)
-#  D3DDevice_BeginCommandBuffer  (device.cpp)
-#  D3DDevice_EndCommandBuffer  (device.cpp)
-#  D3DDevice_RunCommandBuffer  (device.cpp)
-#  D3DDevice_DrawIndexedVerticesUP  (draw.cpp)
-#  D3DDevice_BeginTiling  (draw.cpp)
-#  D3DDevice_BeginExport  (draw.cpp)
-#  D3DDevice_EndExport  (draw.cpp)
-#  D3DArrayTexture_LockRect  (resource.cpp)
-#  D3D_Lock3DSurface_Thunk  (resource.cpp)
-#  D3D_Get2DSurfaceDesc_Thunk  (resource.cpp)
-#  D3D_Get3DSurfaceDesc_Thunk  (resource.cpp)
-#  D3DArrayTexture_GetArraySize  (resource.cpp)
-#  D3D_GetGpuTextureDimensions  (resource.cpp)
-#  D3DVertexShader_Bind  (shader.cpp)
-#  XGRegisterPixelShader  (shader.cpp)
-#  D3DDevice_SetCommandBufferPredication  (state.cpp)
-#  D3D_InvalidateConstants  (state.cpp)
-#  D3DDevice_SetRenderTarget_Thunk  (state.cpp)
-#  D3DDevice_GetRenderTarget  (state.cpp)
-#  D3DDevice_GetDepthStencilSurface  (state.cpp)
-#  D3DDevice_GetStreamSource  (state.cpp)
-#  D3DDevice_GetViewport  (state.cpp)
-#  D3DDevice_SetVertexFetchConstant  (state.cpp)
-#  D3DDevice_EndIndexedVertices  (state.cpp)
+# Not linked in this game (each Katamari neighbour is placed and nothing lies between, or no function has the shape):
+D3DSurface_UnlockRect  -  not linked: ArrayTexture_UnlockRect 82162230 is followed by 82162248 (34 instructions); Surface_UnlockRect's body reads the parent at +0x18 first, 82162230 does not
+D3DSurface_LockRect  -  not linked: Surface_GetDesc 82163D38 runs straight into Volume_GetDesc 82163DD0
+D3DVolume_LockBox  -  not linked: Volume_GetDesc 82163DD0 runs straight into SetTexture 82163E18
+D3D_Lock3DSurface  -  not linked: Lock2DSurface 82163408 runs straight into SetTextureHeader 82163498
+D3DCubeTexture_GetCubeMapSurface  -  not linked: between GetLevelCount 82163A00 and CreateTexture 82163AF0 there are only GetSurfaceLevel, LineTexture_LockRect and two 2-instruction GetLevelDesc thunks
+D3DVolumeTexture_GetVolumeLevel  -  not linked: the same
+D3DDevice_BeginVertices  -  not linked: the draw setup 82182C28 has seven callers (DrawVertices, DrawIndexedVertices, Resolve twice, Clear's 8216A9F8 and 8216A490, 82181BB8 from the frame code 82182880); none has BeginVertices' shape
+D3DDevice_DrawVerticesUP  -  not linked: needs BeginVertices
+D3DDevice_DrawIndexedTessellatedVertices  -  not linked: the draw setup 821840F8 has two callers, DrawVertices and DrawIndexedVertices
+D3DDevice_GetDeviceCaps  -  not linked: no leaf copies 304 bytes from a constant (li r5,304 appears twice, both in game code)
+D3DDevice_SetTexture_Inline  -  not found: no copy of SetTexture's body outside the D3D block (the 6274 table finds none); unhooked_d3d_check is the check
+#
+# Tiling, the raw full-argument forms (Katamari's sub_824EFBC8 / sub_824F0150):
+sub_824EFBC8  82167B08  BeginTiling 294: stw r5 -> +12740 (TileCount, Katamari's +0x31C4), mr r25,r7 / r24,r9 as Katamari's; stores the predication words
+sub_824F0150  82167FA0  EndTiling 304 (Shadow 302 [304]): mr r26,r4 / r29,r6 / r25,r7 / r24,r9 / r23,r10, cmplwi r5; Resolve 821690F8 twice, SetPredication 82167998 twice
