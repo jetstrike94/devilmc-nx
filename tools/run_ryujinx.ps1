@@ -6,11 +6,14 @@
 # app\out\<-Build> copied to its SD at each run (katamari-nx's folder and NRO are left alone).
 param([int]$Seconds = 240, [string]$Name = "emu", [string]$Toml = "", [double]$MinCommitGB = 12, [string]$Build = "switch")
 $root = Split-Path -Parent $PSScriptRoot
-$ryu = "D:\New folder\Ryubing-src\ryubing\build\Ryujinx.exe"
-$data = "D:\New folder\ryu-data\renut-ultimate"
+# shadow-nx (2026-12-12): this PC's Ryujinx and the port's own data folder (made from katamari's system folders,
+# keys and firmware). Its SD holds game_root (a junction to the play disc's files) and the two install packages
+# (renut\0000000000000000\5752082C\00000001\somdiscdata0/1, junctions to the PC's): nothing copied.
+$ryu = "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe"
+$data = "D:\360ports\X360-Games\Ruji\ryu-data\shadow"
 # Ryujinx starts an NRO without argv: the app then takes REX_SWITCH_FALLBACK_EXE (app/CMakeLists.txt) as its own path.
-$sd = Join-Path $data "sdcard\switch\katamari-nx"
-$nro = Join-Path $sd "katamari-nx.nro"
+$sd = Join-Path $data "sdcard\switch\shadow-nx"
+$nro = Join-Path $sd "shadow-nx.nro"
 $out = Join-Path $root "out\emu_runs\$Name"
 if (Get-Process -Name Ryujinx -ErrorAction SilentlyContinue) { Write-Output "a Ryujinx is running (another port's?): not starting"; exit 2 }
 $os = Get-CimInstance Win32_OperatingSystem
@@ -54,7 +57,7 @@ if (Test-Path $logs) { Remove-Item -Recurse -Force $logs }
 $swRoot = Split-Path -Parent $sd
 $rexLogs = @("banjo_profiler.log", "rex_profile.log", "rex_stderr.log", "rex_crash.log", "stall_dump")
 foreach ($f in $rexLogs) { $p0 = Join-Path $swRoot $f; if (Test-Path $p0) { Remove-Item -Force $p0 } }
-$env:DOTNET_ROOT = "D:\New folder\dotnet10"
+if (Test-Path "D:\New folder\dotnet10") { $env:DOTNET_ROOT = "D:\New folder\dotnet10" }  # shadow-nx: this Ryujinx is self-contained
 # katamari-nx (2026-10-31): the run's own start time ($p.StartTime filtered nothing: every run copied every capture
 # the SD had ever kept, ~800 MB a run, 19 GB in out/emu_runs).
 $started = Get-Date

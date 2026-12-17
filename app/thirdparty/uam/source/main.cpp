@@ -1,5 +1,9 @@
 #include "compiler_iface.h"
+#if defined(_MSC_VER) && !defined(__MINGW32__)
+#include "win_getopt.h"  // shadow-nx: the MSVC-target PC tool
+#else
 #include <getopt.h>
+#endif
 
 static int usage(const char* prog)
 {

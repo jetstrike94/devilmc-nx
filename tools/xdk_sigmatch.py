@@ -57,8 +57,17 @@ MASKS = ('address', 'struct')
 
 
 def sizes(gen):
-    """{address: instruction count} of every generated function (its `// insn` comment lines)."""
+    """{address: instruction count} of every generated function (its `// insn` comment lines).
+    shadow-nx (2026-12-12): GEN may also be a file of "ADDR LENGTH" lines in hex (tools/image_info.py --functions: the
+    image's .pdata), for a game whose code is not generated yet. .pdata's functions are the compiler's, not the
+    generator's (no split pieces, no gaps), so a hit there is a lead to check against the generated tree later."""
     out = {}
+    if os.path.isfile(gen):
+        for line in open(gen):
+            parts = line.split()
+            if len(parts) >= 2:
+                out[int(parts[0], 16)] = int(parts[1], 16) // 4
+        return out
     for path in glob.glob(os.path.join(gen, '*_recomp.*.cpp')):
         cur = None
         n = 0

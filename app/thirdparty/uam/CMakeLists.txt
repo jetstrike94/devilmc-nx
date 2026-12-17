@@ -61,6 +61,11 @@ target_compile_definitions(uamlib PRIVATE "PACKAGE_STRING=\"uam 1.1.0\"" DESKTOP
 if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Windows|MSYS|CYGWIN)$")
   target_compile_definitions(uamlib PRIVATE _GNU_SOURCE HAVE_POSIX_MEMALIGN)
 endif()
+# shadow-nx (2026-12-12): the PC tool with Visual Studio's clang (MSVC target): no min/max macros from windows.h,
+# no warnings about the C runtime's POSIX names (c11/threads.h has the mutexes).
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT MINGW)
+  target_compile_definitions(uamlib PUBLIC NOMINMAX _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS strtok_r=strtok_s)
+endif()
 target_compile_options(uamlib PRIVATE -ffunction-sections -fdata-sections -w -O2
                                       $<$<COMPILE_LANGUAGE:C>:-Werror=implicit-function-declaration>)
 # banjo-nx: also MinGW (a Windows host build of the uam tool): winpthreads

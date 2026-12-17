@@ -14,7 +14,9 @@
 # /switch/katamari_nx/deko3d_glsl.bin), step 3 left out (the NRO's own shader cache stays the default set's).
 # pgr3-nx (2026-12-01): -Original writes the shaders as translated without tools/pgr3_no_fallthrough.py into
 # out/deko3d_shaders_original and packages nothing (the blown-up GLSL, for testing uam on it: docs/pgr3-notes.md).
-param([switch]$NoCentroid, [switch]$Original)
+# shadow-nx (2026-12-12): -NoUam makes the GLSL package without compiling each shader with the PC uam (a check
+# only: the package is the GLSL; the device and tools/deko3d_variant_cache.py compile the variants).
+param([switch]$NoCentroid, [switch]$Original, [switch]$NoUam)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 # mua-nx (2026-12-04): PY in the environment picks the Python (this PC has no 3.14; 3.11 has xxhash and zstandard).
@@ -56,7 +58,7 @@ if ($LASTEXITCODE -ne 0) { throw "XenosRecomp (deko3d SPIR-V) failed" }
 Remove-Item Env:\BANJO_HLSL_OVERRIDE; Remove-Item Env:\BANJO_DEKO3D_SPIRV_DIR
 Push-Location $root
 try {
-    if ($Original) {  # pgr3-nx: the GLSL only (uam stalls or crashes on the blown-up shaders: what -Original is for)
+    if ($Original -or $NoUam) {  # pgr3-nx: the GLSL only (uam stalls or crashes on the blown-up shaders: what -Original is for)
         & $py tools\deko3d_shaders.py --spirv $spirv --out $work --no-uam
     } else {
         & $py tools\deko3d_shaders.py --spirv $spirv --out $work

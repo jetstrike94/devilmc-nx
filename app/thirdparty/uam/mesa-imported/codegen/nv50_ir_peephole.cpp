@@ -32,6 +32,11 @@
 
 extern "C" {
 #include "util/u_math.h"
+// shadow-nx (2026-12-12): util/u_atomic.h includes windows.h in the PC tool's MSVC-target build; its `near` macro
+// would empty Remat::near.
+#ifdef near
+#undef near
+#endif
 }
 
 namespace nv50_ir {
