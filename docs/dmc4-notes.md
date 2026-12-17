@@ -155,3 +155,30 @@ prologue's register-save helpers) against the handler's parameters. Result (out/
 - LESS: the function does not read the register before its first call: parameters passed on unread (pointers handed to
   a callee, `Flags` the gamma setters keep for later), none a sign of a different signature. Direct3D_CreateDevice
   reads r4 and r6-r8 only (Adapter in r3 and DeviceType in r5 unused, as in the XDK).
+
+## 8. Media (2026-12-17; tools/dmc4_media_census.py, out/dmc4_media_census.txt)
+
+Headers only: no FFmpeg on this PC and no downloads, so nothing was encoded or decoded tonight. Sizes "after" below are
+**estimates** from bit rates the other ports used, not measurements.
+
+| What | Files | Size | Length | Format |
+|---|---|---|---|---|
+| movie/id/{d_act,n_act,tuto} | 160 | 79.8 MB | 11.2 min | ASF, WMV3 256x144 (the move-list and tutorial clips), no audio stream |
+| movie/rom_for/adv_for.wmv | 1 | 169.1 MB | 3:28 | ASF, **WVC1** (VC-1 advanced) 1280x720 + **WMA Pro 5.1** 48 kHz 384 kbit/s |
+| sound/demo (cut scenes) | 91 | 444.6 MB | | XMA2, mostly 5.1 |
+| sound/bgm (battle, stage, room, id, title) | 123 | 211.1 MB | | XMA2, stereo, looped |
+| sound/sep_for | 1 | 4.7 MB | | XMA2 |
+| all sounds by channels | 6 ch: 95 files 469.6 MB 118 min (530 kbit/s); 2 ch: 114 files 188.7 MB 122 min (206 kbit/s); 1 ch: 6 files 2.0 MB | | | |
+
+- **The sound files are the XDK's own XMA2 RIFF**: `RIFF WAVE`, the `data` chunk first (2048-byte packets), then an
+  `XMA2` chunk (the big-endian XMA2WAVEFORMAT: version 4, streams, loop count / begin / end, rate, block size, samples)
+  and a `seek` chunk. **No `fmt ` chunk.** The base's `.xmo` route (docs/media-compression.md section 6) was written
+  for files whose fmt is tag 0x165 / 0x166; this layout needs its reader taught (the packets and frames are the same
+  XMA2 packets, so the tag scheme applies). The rate field holds measured rates (47,987-48,022 Hz) in 120 files:
+  play at 48,000.
+- **Estimates:** Opus at 128 kbit/s stereo, 256 kbit/s 5.1, 64 kbit/s mono: sounds 660 MB -> about 345 MB. Movies:
+  the 720p VC-1 at about 2.5 Mbit/s H.265 + Opus 5.1: 169 MB -> about 70 MB; the 160 small clips at about
+  250 kbit/s: 80 MB -> about 20 MB. In all about 909 MB -> about 435 MB.
+- **Not done:** the movie player's hooks (VC-1 advanced is NiGHTS' case, docs/media-compression.md "ASF with VC-1
+  advanced profile"; the WMV3 clips are the XMedia WMV9 wrapper's case), the installer's encoders, the decode cost on
+  the console. Each needs FFmpeg on this PC (a download: the user's decision) and the game booting first.
