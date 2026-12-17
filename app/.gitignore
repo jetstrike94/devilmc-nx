@@ -1,2 +1,4 @@
 /assets
 /generated
+# dmc4-nx: the shader containers from the game data (tools/dmc4_arc.py shaders): game data, never committed
+shaders/
