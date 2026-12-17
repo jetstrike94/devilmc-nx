@@ -10,10 +10,10 @@ $root = Split-Path -Parent $PSScriptRoot
 # keys and firmware). Its SD holds game_root (a junction to the play disc's files) and the two install packages
 # (renut\0000000000000000\5752082C\00000001\somdiscdata0/1, junctions to the PC's): nothing copied.
 $ryu = "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe"
-$data = "D:\360ports\X360-Games\Ruji\ryu-data\shadow"
+$data = "D:\360ports\X360-Games\Ruji\ryu-data\dmc4"
 # Ryujinx starts an NRO without argv: the app then takes REX_SWITCH_FALLBACK_EXE (app/CMakeLists.txt) as its own path.
-$sd = Join-Path $data "sdcard\switch\shadow-nx"
-$nro = Join-Path $sd "shadow-nx.nro"
+$sd = Join-Path $data "sdcard\switch\dmc4-nx"
+$nro = Join-Path $sd "dmc4-nx.nro"
 $out = Join-Path $root "out\emu_runs\$Name"
 if (Get-Process -Name Ryujinx -ErrorAction SilentlyContinue) { Write-Output "a Ryujinx is running (another port's?): not starting"; exit 2 }
 $os = Get-CimInstance Win32_OperatingSystem
