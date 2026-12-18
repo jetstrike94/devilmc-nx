@@ -1122,4 +1122,4 @@ BANJO_RENUT_HOOK(sub_82161778, D3DDevice_CreatePixelShader_hook); // D3DDevice_C
 BANJO_RENUT_HOOK(sub_82161158, D3DDevice_CreateVertexDeclaration_hook); // D3DDevice_CreateVertexDeclaration  // dmc4-nx: Katamari sub_824D4C50, xdk 2.0.6274 table, found once (shader.cpp)
 BANJO_RENUT_UNHOOKED_HOOK(sub_8263FBD0, D3DVertexShader_Bind_hook); // D3DVertexShader_Bind  // dmc4-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_HOOK(sub_82160D88, XGRegisterVertexShader_hook); // XGRegisterVertexShader  // dmc4-nx: Katamari sub_824D4838, xdk 2.0.6274 table, found once (shader.cpp)
-BANJO_RENUT_UNHOOKED_HOOK(sub_826375A0, XGRegisterPixelShader_hook); // XGRegisterPixelShader  // dmc4-nx: not hooked (unhooked in the base too)
+BANJO_RENUT_HOOK(sub_82160B90, XGRegisterPixelShader_hook); // XGRegisterPixelShader  // dmc4-nx (2026-12-18): called by MT Framework's effect loader sub_828776A0 for every pixel shader of the .bfx files (type 7, reference 1, the physical part at +0x18)

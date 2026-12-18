@@ -21,3 +21,11 @@ Times are IST. One line per step done, with where its evidence is.
   Data words, GetCurrentThreadId, XMemFree placed; N&B's tile-count hook gated.
 - 21:40 Switch tomls (from shadow-nx's, its own fixes out), dmc4.toml as the player's file, a plain text icon, NRO
   version 0.1.0.
+- 21:30 post_codegen's first run stopped (it had started before the last hook edits); code generated again from an empty
+  folder and post_codegen restarted in full on fresh code (its notes: one run on fresh code for a release).
+- 21:35 Hook argument check on this game's side (tools/dmc4_hook_args.py): 286 match, 2 extra reads are the
+  documented PendingMask3. Shader census: 1,599 pixel (0x102A1100) + 600 vertex (0x102A1101) containers, nothing
+  else; copied to app/shaders (git-ignored). Package tomls generator (tools/make_dmc4_tomls.py); Katamari's package
+  folder out.
+- 21:39 Media census from headers (tools/dmc4_media_census.py): 160 small WMV3 clips + one VC-1 720p trailer
+  (XMedia WMV9 c9e decoder in the image), 215 XMA2 sounds in the XDK's fmt-less RIFF. No FFmpeg here: estimates only.

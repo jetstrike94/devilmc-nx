@@ -117,3 +117,7 @@ D3DDevice_SetTexture_Inline  -  not found: no copy of SetTexture's body outside 
 # Tiling, the raw full-argument forms (Katamari's sub_824EFBC8 / sub_824F0150):
 sub_824EFBC8  82167B08  BeginTiling 294: stw r5 -> +12740 (TileCount, Katamari's +0x31C4), mr r25,r7 / r24,r9 as Katamari's; stores the predication words
 sub_824F0150  82167FA0  EndTiling 304 (Shadow 302 [304]): mr r26,r4 / r29,r6 / r25,r7 / r24,r9 / r23,r10, cmplwi r5; Resolve 821690F8 twice, SetPredication 82167998 twice
+XGRegisterPixelShader  82160B90  by hand: stores type 7, reference 1, 0xFFFF0000 and the physical part at +0x18; caller sub_828776A0
+D3DDevice_SetClipPlane  8215F0E0  xdk 2.0.6534 / 5632 tables; called by the render dispatcher sub_8246A5A0
+D3DDevice_SetVertexShaderConstantI  82160A90  xdk 2.0.6534 / 5632 tables
+D3DDevice_SetPixelShaderConstantI  82160AE8  xdk 2.0.6534 / 5632 tables

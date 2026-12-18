@@ -748,6 +748,14 @@ BANJO_RENUT_HOOK_RAW(sub_82167FA0) {  // dmc4-nx: Katamari sub_824F0150, EndTili
   ctx.r3.u64 = EndTilingImpl(ctx.r3.u32, true, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, float(ctx.f1.f64),
                              ctx.r9.u32, ctx.r10.u32);
 }
+// dmc4-nx (2026-12-18): D3DDevice_BeginZPass(device, flags) and D3DDevice_EndZPass(device), which Devil May Cry 4's
+// render dispatcher (sub_8246A5A0) calls in place of BeginTiling when its frame is not tiled. The originals record the
+// draws between them into the ring and have the GPU run the recording twice, depth only and then in full. Renut has no
+// ring and draws each call as it comes: once, in full, gives the same colour and depth, so both do nothing here.
+static void D3DDevice_BeginZPass_none(u32, u32) {}
+static void D3DDevice_EndZPass_none(u32) {}
+BANJO_RENUT_HOOK(sub_82168460, D3DDevice_BeginZPass_none); // D3DDevice_BeginZPass  // dmc4-nx: by hand (block bit 0x40 of +10940, 0x83000000, ResetAllState(1))
+BANJO_RENUT_HOOK(sub_821687A8, D3DDevice_EndZPass_none); // D3DDevice_EndZPass  // dmc4-nx: by hand (tests the same bit, SetPredication per pass)
 BANJO_RENUT_UNHOOKED_HOOK_SHARED(sub_82237FE8, D3DDevice_BeginExport_hook); // D3DDevice_BeginExport  // dmc4-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_UNHOOKED_HOOK_SHARED(sub_82237D80, D3DDevice_EndExport_hook); // D3DDevice_EndExport  // dmc4-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_HOOK(sub_82164CE0, D3DDevice_Present_hook); // D3DDevice_Present  // dmc4-nx: Katamari sub_824E9428, 76 instructions: Resolve 821690F8 then Swap 82164748 (its last call); Swap + Katamari's distance (0x598) exactly

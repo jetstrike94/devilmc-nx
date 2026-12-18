@@ -1072,12 +1072,12 @@ BANJO_RENUT_UNHOOKED_HOOK(sub_82636ED0, D3DDevice_GetRenderTarget_hook); // D3DD
 BANJO_RENUT_UNHOOKED_HOOK(sub_82636F10, D3DDevice_GetDepthStencilSurface_hook); // D3DDevice_GetDepthStencilSurface  // dmc4-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_UNHOOKED_HOOK(sub_82636E40, D3DDevice_GetStreamSource_hook); // D3DDevice_GetStreamSource  // dmc4-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_UNHOOKED_HOOK(sub_82244B18, D3DDevice_GetViewport_hook); // D3DDevice_GetViewport  // dmc4-nx: not hooked (unhooked in the base too)
-BANJO_RENUT_UNHOOKED_HOOK(sub_826370E8, D3DDevice_SetClipPlane_hook); // D3DDevice_SetClipPlane  // dmc4-nx: not hooked (unhooked in the base too)
+BANJO_RENUT_HOOK(sub_8215F0E0, D3DDevice_SetClipPlane_hook); // D3DDevice_SetClipPlane  // dmc4-nx (2026-12-18): xdk 2.0.6534 / 5632 tables; called by the render dispatcher sub_8246A5A0
 BANJO_RENUT_UNHOOKED_HOOK(sub_82637138, D3DDevice_SetVertexFetchConstant_hook); // D3DDevice_SetVertexFetchConstant  // dmc4-nx: not hooked (unhooked in the base too)
 BANJO_RENUT_HOOK(sub_821609D0, D3DDevice_SetVertexShaderConstantB_hook); // D3DDevice_SetVertexShaderConstantB  // dmc4-nx: Katamari sub_824D4470, xdk 2.0.6274 table, found once (state.cpp)
 BANJO_RENUT_HOOK(sub_82160A30, D3DDevice_SetPixelShaderConstantB_hook); // D3DDevice_SetPixelShaderConstantB  // dmc4-nx: Katamari sub_824D44D0, xdk 2.0.6274 table, found once (state.cpp)
-BANJO_RENUT_UNHOOKED_HOOK(sub_826374B0, D3DDevice_SetVertexShaderConstantI_hook); // D3DDevice_SetVertexShaderConstantI  // dmc4-nx: not hooked (unhooked in the base too)
-BANJO_RENUT_UNHOOKED_HOOK(sub_82637500, D3DDevice_SetPixelShaderConstantI_hook); // D3DDevice_SetPixelShaderConstantI  // dmc4-nx: not hooked (unhooked in the base too)
+BANJO_RENUT_HOOK(sub_82160A90, D3DDevice_SetVertexShaderConstantI_hook); // D3DDevice_SetVertexShaderConstantI  // dmc4-nx (2026-12-18): called by the render dispatcher; the original writes 0x27A0 too
+BANJO_RENUT_HOOK(sub_82160AE8, D3DDevice_SetPixelShaderConstantI_hook); // D3DDevice_SetPixelShaderConstantI  // dmc4-nx (2026-12-18): called by the render dispatcher
 BANJO_RENUT_UNHOOKED_HOOK(sub_8263ED90, D3DDevice_EndIndexedVertices_hook); // D3DDevice_EndIndexedVertices  // dmc4-nx: not hooked (unhooked in the base too)
 
 // Render state getters, by their index in N&B's table (off_82E506F0, field 0).

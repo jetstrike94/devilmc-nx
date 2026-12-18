@@ -53,12 +53,18 @@ with ReXGlue, the Switch the goal; work until 10:00 IST on 2026-12-18 without as
 
 ## 2. Shaders (2026-12-17)
 
-- **Where they are.** `tools/dmc4_arc.py shaders` (this port's: MT Framework archives and loose files, with the base's
-  `renut_shader_dump.extract_containers`) over every file but the movies and music: the 27 effect files
-  `nativeXenon/system/xfshader/*.bfx` hold **2,140 containers (543 vertex, 1,597 pixel)**; `tools/renut_shader_dump.py
-  --image` finds 68 in `default.xex` (65 vertex, 3 pixel). Together **2,199 unique** in `out/renut_shader_dump`, the
-  folder the shader package is made from. The largest: XfMaterialStandard 749, XfFilter 373, XfMaterialShadowReceiver
-  331, XfPrim 249, XfMaterialBase 125.
+- **Where they are.** The 27 effect files `nativeXenon/system/xfshader/*.bfx` (magic `\0XFB`) hold **2,140 containers
+  (543 vertex, 1,597 pixel)**, 2,002 of them unique; `default.xex` holds 68 (65 vertex, 3 pixel: Direct3D's own and the
+  WMV decoder's). **2,070 unique** in `out/renut_shader_dump`, made by `tools/dmc4_arc.py shaders` and
+  `tools/renut_shader_dump.py --image`. All are 0x102A1100 / 0x102A1101.
+- **The effect files do not hold whole containers** (2026-12-18). Each section is all its headers, then all its
+  microcode; blocks follow in header order at multiples of 32 bytes. The base's extractor takes the bytes after a header
+  as its microcode, so the first dump (2,199 "shaders") was garbage but for 5, and the translator crashed on it at
+  random. The layout is in dmc4_arc.py's docstring; every block is checked for a whole control-flow program. The game
+  hands Direct3D the header and the block separately (sub_828776A0: XGRegisterVertexShader 82160D88,
+  XGRegisterPixelShader 82160B90) and Renut hashes header + block, the same bytes as the dump.
+- The translator itself: port 397's scan of exec blocks read ALU words with no bounds check; it stops at the code's end
+  now (`shader_recompiler.cpp`), and `main.cpp` names the shader on a crash.
 - **The archives (`.arc`, 1,615 files, 87 % of the disc) are encrypted.** Header (big-endian): `\0CRA`, version 17, an
   entry count, 80-byte entries (64-byte name, type hash, compressed size, size in the low 29 bits, offset). The entries'
   data does not start with a zlib header and inflates nowhere (58,481 of the entries fail), so they are encrypted before
@@ -182,3 +188,27 @@ Headers only: no FFmpeg on this PC and no downloads, so nothing was encoded or d
 - **Not done:** the movie player's hooks (VC-1 advanced is NiGHTS' case, docs/media-compression.md "ASF with VC-1
   advanced profile"; the WMV3 clips are the XMedia WMV9 wrapper's case), the installer's encoders, the decode cost on
   the console. Each needs FFmpeg on this PC (a download: the user's decision) and the game booting first.
+
+### 8.1 The movie decoder (2026-12-17, not hooked)
+
+DMC4 does not link the XMedia WMV9 wrapper the base's `*_wmv_ffmpeg.cpp` hooks (Culdcept, N&B, Viva, Katamari): no
+function lies at the wrapper's distances from GetData (status -0xD8 ... filler +0x9A8), and no function stores five
+code addresses at +4 / +8 / +12 / +16 / +40 of one object. The WMV9 "decoder_c9e" library (aug07 build) is linked
+into the game's own movie classes (`rMovie`, `rMovieOnMemory`, `rMovieOnDisk`, `uDevil4Movie`, `uLbryMovie`), which
+draw the frames with their own shader (`system\xfshader\XfYUVDecoder`, three planes). FourCC checks ('WMV3', 'WMVA',
+'WMVP', 'WVP2', 'WMV1', 'WMV2') sit in sub_821DC328 (348 instructions), sub_82217C20 (1,254) and a table near 0x821E90D0 (see
+out/dmc4_media_census.txt). So the movies decode in recompiled guest code on every platform: correct, at the cost of
+the guest decoder's CPU time (Culdcept's took ~97 % of a console core for 720p; DMC4's 160 clips are 256x144 and cost
+little; the one 720p trailer is attract-mode only). A host decoder needs these classes mapped first: next work.
+
+## 9. Direct3D functions the base leaves unhooked and this game calls (2026-12-18)
+
+The base's unhooked list is Katamari's. Every function in 8215A000-82188000 that code outside calls was listed against
+the hooks. The game draws through one dispatcher, sub_8246A5A0 (2,716 instructions, 11 unhooked callees):
+- **bound now:** XGRegisterPixelShader 82160B90 (without it no pixel shader of the game is known to Renut),
+  SetClipPlane 8215F0E0, SetVertexShaderConstantI 82160A90, SetPixelShaderConstantI 82160AE8, and BeginZPass 82168460 /
+  EndZPass 821687A8 as no-ops (the original replays the recorded draws twice; Renut draws them once, in full);
+- **left to the game's code:** 82160800 / 821608E8 (shader constants F) and 8215F130 (blend control, +0x2938) write the
+  device fields Renut reads; 82161F28 (hi-Z flush) writes into Renut's ring sink; 8216xxxx header / offset helpers only
+  touch guest memory; 82164740 and 8215FC70 branch to hooked functions.
+Not yet seen running: the PC boot is the check.

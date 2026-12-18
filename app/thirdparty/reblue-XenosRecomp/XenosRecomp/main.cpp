@@ -32,9 +32,41 @@ static std::unique_ptr<uint8_t[]> readAllBytes(const char* filePath, size_t& fil
 static void writeAllBytes(const char* filePath, const void* data, size_t dataSize)
 {
     FILE* file = fopen(filePath, "wb");
+    if (!file)  // dmc4-nx (2026-12-17): a file that cannot be opened was a null FILE* crash
+    {
+        fprintf(stderr, "XenosRecomp: cannot write %s\n", filePath);
+        return;
+    }
     fwrite(data, 1, dataSize, file);
     fclose(file);
 }
+
+#if defined(_WIN32) && defined(RENUT_RECOMP)
+// dmc4-nx (2026-12-17): the full DMC4 set crashed (0xC0000005) at a different shader every run, groups of 137 never:
+// on a crash, name the shader each thread was translating and the faulting address (module offset), then exit.
+#include <windows.h>
+static thread_local unsigned long long g_currentShaderHash = 0;
+static LONG CALLBACK XenosRecompCrashReport(EXCEPTION_POINTERS* info)
+{
+    const DWORD code = info->ExceptionRecord->ExceptionCode;
+    if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_STACK_OVERFLOW && code != EXCEPTION_ILLEGAL_INSTRUCTION)
+        return EXCEPTION_CONTINUE_SEARCH;
+    const auto pc = reinterpret_cast<uintptr_t>(info->ExceptionRecord->ExceptionAddress);
+    HMODULE mod = nullptr;
+    char name[MAX_PATH] = "?";
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCSTR>(pc), &mod);
+    if (mod)
+        GetModuleFileNameA(mod, name, MAX_PATH);
+    fprintf(stderr, "XenosRecomp crash 0x%08lX at %s+0x%llX (access 0x%llX) while translating %016llX, thread %lu\n",
+            code, name, (unsigned long long)(pc - reinterpret_cast<uintptr_t>(mod)),
+            info->ExceptionRecord->NumberParameters > 1 ? (unsigned long long)info->ExceptionRecord->ExceptionInformation[1] : 0ull,
+            g_currentShaderHash, GetCurrentThreadId());
+    fflush(stderr);
+    TerminateProcess(GetCurrentProcess(), 3);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#endif
 
 struct RecompiledShader
 {
@@ -67,6 +99,9 @@ static std::vector<ShaderFailure> g_failures;
 
 int main(int argc, char** argv)
 {
+#if defined(_WIN32) && defined(RENUT_RECOMP)
+    AddVectoredExceptionHandler(1, XenosRecompCrashReport);  // dmc4-nx
+#endif
 #ifndef XENOS_RECOMP_INPUT
     if (argc < 4)
     {
@@ -263,6 +298,9 @@ int main(int argc, char** argv)
             {
                 auto& shader = hashShaderPair.second;
                 const XXH64_hash_t hash = hashShaderPair.first;
+#if defined(_WIN32) && defined(RENUT_RECOMP)
+                g_currentShaderHash = hash;  // dmc4-nx: XenosRecompCrashReport
+#endif
 
                 auto recordFailure = [hash](const char* reason)
                 {
