@@ -249,8 +249,7 @@ just below the shared constants' offset instead.
   afterwards is bypassed until post_codegen runs again in full. tools/hook_bypass_check.py after every change of the hooks.
 
 - **First NRO** (2026-12-18 16:34, 70.7 MB; builds\2026-12-18_1635_first_untested): links without NVK (option off; what is
-  left of Mesa is uam's shader parser, and two empty Vulkan stubs). **It has not been started anywhere yet**: the emulator
-  needs 8 GB of free commit memory, and 4.4 GB was free.
+  left of Mesa is uam's shader parser, and two empty Vulkan stubs). It ran in the emulator the same day (below); no console run yet.
 - **find_self_loops.py: one, sub_82477228, and it is the game's own.** It reads a DNS lookup's status once and loops on the
   register while it is 10036 (in progress). NetDll_XNetDnsLookup always gives status 1 (an error), so it is never entered.
 - **Memory while building.** hooks/draw.cpp's and render/draw.cpp's compilers take 2.4 GB or more each: beside a running
@@ -263,6 +262,24 @@ just below the shared constants' offset instead.
   hook_bypass_check.py, dmc4_hook_args.py and the two calling-convention checks again.
 - **Before anything is published:** the NRO holds build paths (`D:/360ports/...`) and the source snapshot has this PC's user
   folder in some tools (tools/build_switch.bat among them). The package here is for the user's own console.
+
+- **Stock Ryujinx 1.4.0 runs it (2026-12-18), with a build of its own.** The console's NRO ends at "Memory::Initialize: unable
+  to allocate the start of the XEX range", 0xE401: without a loader the guest window used the pseudo-handle, and Ryujinx
+  refuses it in svcMapProcessCodeMemory, svcSetProcessMemoryPermission and svcMapProcessMemory. `REX_GM_SELF_HANDLE=1` (base
+  port 832) gets a real handle and all three work, with one backing in five views (tools/probes/gm_probe.c measured each).
+  shadow-nx had the same error and noted the exchange as impossible there; it is not.
+  - **tools/relink_emu.py** makes app/out/switch-emu/renut.nro from the Switch build's objects. The unit goes before the link
+    flags: they hold --whole-archive with the library's copy, and the first definition wins (the first try linked the old one).
+  - **The emulator's toml needs `renut_prefetch_selftest = false`**, at the top level and not after `[input_p1]`: the
+    self-test reads an unmapped address on purpose, and Ryujinx hands no fault to the program.
+  - tools/emu_crash.py names a Ryujinx crash's guest stack. out/emu_paused.ps1 freezes this port's own build for a run.
+- **Run emu5 (430 s):** logos, title, New Game and the opening scenes, no crash, the only error `\Device` as on the PC.
+- **The DKSH cache** comes from the run's pipeline_list.bin: tools/deko3d_variant_cache.py with `--glsl` at its default
+  (glsl_opt). With out/deko3d_shaders/glsl none of the run's own shaders match. Draws that waited for a shader: 139 in emu5
+  (no cache), 8 in emu6 (emu5's list), 0 in emu7 (emu5's and emu6's lists: 1,729 variants, 7.95 MB). The lists are kept in
+  out/pipeline_lists; a later scene's list is added with another `--list`, the last cache with `--merge`.
+- **Run emu6 (800 s):** the tutorial fight from 100 s on, 45 frames a second in this PC's emulator (no measure of a
+  console), no crash. Run emu7 (270 s): the two threading options on, no error.
 
 ## 12. Hand-written natives the library offers (2026-12-18)
 

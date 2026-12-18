@@ -1,7 +1,8 @@
 dmc4-nx: what to test
 =====================
 
-This build has not run on a console. It is an everyday build: no PGO, no LTO.
+This build has not run on a console. It is an everyday build: no PGO, no LTO. In the emulator the same program (with one
+file built differently, for the emulator's sake) ran 13 minutes from the start through the tutorial fight, without a crash.
 
 1. Copy COPY_TO_SD_switch_dmc4-nx to sdmc:/switch/dmc4-nx and your game files into its game_root (README.txt).
 2. Start it with full memory (hold R while starting a game, or a forwarder). The first start can take longer.
@@ -17,7 +18,11 @@ Frame rate: with renut_ab.toml (30 s halves, target 1 does nothing), stand still
 and send the log. Then a console profile (README.txt, "Getting a console profile") from a busy fight: the hand-written
 natives are chosen from it.
 
-On the PC the port was played up to the tutorial fight only. Nothing after it has been seen on any machine.
+On the PC and in the emulator the port was played up to the tutorial fight only. Nothing after it has been seen on any
+machine. The prebuilt shaders (deko3d_shaders.bin) cover that part; later places compile theirs as they come, and may
+stutter the first time. After a longer session please send pipeline_list.bin as well: the next cache is made from it.
+
+configs/renut_threading.toml: two threading options to compare with renut.toml.
 
 Not decided yet, all off: see docs/dmc4-near-exact.md in the source (relaxed floats, stereo mixing by the game), and
 docs/media-compression.md (smaller movies and sounds).

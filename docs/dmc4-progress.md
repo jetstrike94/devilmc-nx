@@ -54,3 +54,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 15:42 The Switch build really started: the build chain's own check had read the wrong output stream and stopped it at 15:35.
 - 16:34 Switch build done, no error; 16:35 packaged (first_untested). NVK not linked; the one endless branch is the game's own.
 - 16:4x PC build with the regenerated code started (one job).
+- 17:16 Emulator: the console's NRO ends at 0xE401 (no loader, the pseudo-handle). A probe found that a real own handle works.
+- 17:23 tools/relink_emu.py: the game starts; 17:26-17:33 emu5, 430 s through the opening scenes, no crash.
+- 17:4x-17:5x emu6, 800 s into the tutorial fight with the prebuilt shader cache; emu7 with the two threading options.

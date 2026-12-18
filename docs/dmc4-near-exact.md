@@ -49,8 +49,8 @@ banjo::FormsSelfCheck's sites are its own, at start-up. Verdict: keep the one fl
 | Denormal flush of float copies (`REX_SSASR_PURE_FLUSH`) | 510,287 | **off** |
 | Relaxed floats (`SSASR_RELAXED_FLOATS`) | 111,509,358 of 480,446,893 single operations have an input that is not a single; 33,997,784 land one ulp off, none further, no NaN or infinity apart | off: can change the picture, the user's decision. Far more than other ports met (28,140 of 129 M) |
 | FPSCR rounding mode | never written | nothing to do |
-| `kernel_handle_lookup_striped` | 43,695 lookups a second, 1,019 found the lock taken | census fine; on after a clean check run |
-| `kernel_critsec_direct_futex` (Switch only) | 1,901 waits a second | census fine; on after a clean check run in Ryujinx |
+| `kernel_handle_lookup_striped` | 43,695 lookups a second, 1,019 found the lock taken | census fine, clean in Ryujinx (emu7); off until a console A/B |
+| `kernel_critsec_direct_futex` (Switch only) | 1,901 waits a second | census fine, clean in Ryujinx (emu7); off until a console A/B |
 | `thread_mutant_acquire_fast` | 0 mutant waits | off, nothing to act on |
 | `thread_event_pulse_exact` | 0 PulseEvent, 0 SignalObjectAndWait | off, nothing to act on |
 | `ssasr_tags_narrow` | 8 % of staged draws carry a tag, nearly all word 2's alone | off: no console gain measured in other ports |
@@ -77,6 +77,9 @@ the 5.1 mix (`audio_stereo_frame_gain`) come first, and then it is the user's de
 | `banjo_renut_tags_check` | no line in these builds' logs | left at the base's value |
 
 `kernel_handle_lookup_striped = true` ran in stereo1 too: no error beyond the usual \\Device line, 165 frames a second.
+
+Both on in Ryujinx (emu7, 270 s, opening and tutorial fight): no error. The fight ran at 42-44 frames a second against 44-46
+in emu6 without them: one run each, so not a result. They are in configs/renut_threading.toml for the console.
 
 ## Frame rate on the PC
 
