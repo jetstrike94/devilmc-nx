@@ -57,3 +57,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 17:16 Emulator: the console's NRO ends at 0xE401 (no loader, the pseudo-handle). A probe found that a real own handle works.
 - 17:23 tools/relink_emu.py: the game starts; 17:26-17:33 emu5, 430 s through the opening scenes, no crash.
 - 17:4x-17:5x emu6, 800 s into the tutorial fight with the prebuilt shader cache; emu7 with the two threading options.
+- 17:54 Package emulator_tested (the same NRO, with the prebuilt shader cache and renut_threading.toml).
+- 18:00 PC rebuilt with the regenerated code (identical to the NRO's); the four code checks repeated, same results.
+- 18:08 PC play3 (225 s) and the pacing comparison with the old program done.

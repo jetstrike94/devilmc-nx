@@ -255,11 +255,14 @@ just below the shared constants' offset instead.
 - **Memory while building.** hooks/draw.cpp's and render/draw.cpp's compilers take 2.4 GB or more each: beside a running
   game, one job (out/lowmem_ninja.ps1).
 - **The PC build can generate the code again by itself.** Its ninja file has a rule for it, and after a run of
-  tools/codegen.ps1 outside ninja it held app/generated for out of date: the PC build of 16:38 ran the generator and all
-  of post_codegen again (about 75 minutes), over the tree the first NRO was built from. Nothing was changed in between,
-  so the same code is expected, but the old tree was not kept and the two were not compared; the files are newer, so the
-  next Switch build compiles everything. Before a PC build, ask `ninja -C app/out/pc -n` what it will run. After this one:
-  hook_bypass_check.py, dmc4_hook_args.py and the two calling-convention checks again.
+  tools/codegen.ps1 outside ninja it held app/generated for out of date: the PC build of 16:38 ran the generator and all of
+  post_codegen again (about 75 minutes). The result was the same: "341 of 341 generated files unchanged", so the first NRO's
+  tree still stands, and the four checks (hook bypass, hook arguments, cc entry, cc exit) gave the same numbers. A dry run
+  stops at "Re-running CMake"; take the RERUN_CMAKE statement out of a copy of build.ninja and run `ninja -f <copy> -n`.
+- **PC after the rebuild (18:00):** out/pc_runs/play3, 225 s to the tutorial fight, no crash, the usual one error. From 60 s on it
+  ran uncapped (300 to 1,480 frames a second). Not the new build: back to back for 100 s the new program held 165 throughout
+  and the old one slipped to 258 once (pace_new, pace_old). The PC port is paced by the display only, so it runs free when
+  the display does not hold it back; why that happened was not looked into. `frame_cap` is the way round it.
 - **Before anything is published:** the NRO holds build paths (`D:/360ports/...`) and the source snapshot has this PC's user
   folder in some tools (tools/build_switch.bat among them). The package here is for the user's own console.
 
