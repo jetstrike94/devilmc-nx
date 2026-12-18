@@ -14,7 +14,8 @@ SD card layout
 --------------
 sdmc:/switch/dmc4-nx/dmc4-nx.nro              the program
 sdmc:/switch/dmc4-nx/dmc4.toml                settings, the only toml the NRO reads (see "The tomls")
-sdmc:/switch/dmc4-nx/deko3d_shaders.bin       the prebuilt shader cache (compiled shader code)
+sdmc:/switch/dmc4-nx/deko3d_shaders.bin       the prebuilt shader cache, when the package has one. Without it the NRO
+                                              compiles shaders as they are needed: expect stutters in new places
 sdmc:/switch/dmc4-nx/game_root/               the disc's files: default.xex and nativeXenon/
                                               (extract your own copy; a disc image or package is not read)
 

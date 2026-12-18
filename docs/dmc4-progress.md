@@ -51,3 +51,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 15:30 Web installer copy (..\dmc4-nx-installer): game.json, icon; tools/dmc4_shader_records.py finds all 2,070 shaders in the
   player's files (68 in default.xex, 2,002 in 27 effect files).
 - 15:35 Switch build of the game started.
+- 15:42 The Switch build really started: the build chain's own check had read the wrong output stream and stopped it at 15:35.
+- 16:34 Switch build done, no error; 16:35 packaged (first_untested). NVK not linked; the one endless branch is the game's own.
+- 16:4x PC build with the regenerated code started (one job).

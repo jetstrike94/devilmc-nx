@@ -248,6 +248,16 @@ just below the shared constants' offset instead.
 - **The hooks in the generated code.** direct_calls.py (post_codegen) sends calls past functions no source hooks: a hook added
   afterwards is bypassed until post_codegen runs again in full. tools/hook_bypass_check.py after every change of the hooks.
 
+- **First NRO** (2026-12-18 16:34, 70.7 MB; builds\2026-12-18_1635_first_untested): links without NVK (option off; what is
+  left of Mesa is uam's shader parser, and two empty Vulkan stubs). **It has not been started anywhere yet**: the emulator
+  needs 8 GB of free commit memory, and 4.4 GB was free.
+- **find_self_loops.py: one, sub_82477228, and it is the game's own.** It reads a DNS lookup's status once and loops on the
+  register while it is 10036 (in progress). NetDll_XNetDnsLookup always gives status 1 (an error), so it is never entered.
+- **Memory while building.** hooks/draw.cpp's and render/draw.cpp's compilers take 2.4 GB or more each: beside a running
+  game, one job (out/lowmem_ninja.ps1).
+- **Before anything is published:** the NRO holds build paths (`D:/360ports/...`) and the source snapshot has this PC's user
+  folder in some tools (tools/build_switch.bat among them). The package here is for the user's own console.
+
 ## 12. Hand-written natives the library offers (2026-12-18)
 
 `natives_find.py out/renut_image.bin --xdk 6274`: 452 functions, 356 of them sure (the same instructions), 96 to check by
