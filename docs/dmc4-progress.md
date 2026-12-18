@@ -94,3 +94,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   listed frames over 40 ms, 64 wait on the render thread and 34 on the game thread, 6 on the GPU; 22 draws waited 5.0 s in all for a shader to
   compile (cache 3b has them). One scene has both at the limit (20:29: render thread 16-17.6 ms, GPU 16-17 ms, 640-720 draws a frame).
 - The card's dmc4.toml has the GPU profiler on (renut_gpu_profile 10, counters, by shader) for console run 4; tried in the emulator first (gpuprof).
+- Console run 4 (the user's, handheld, profiler on): the blue cutscene and the squares are gone. GPU time by pass: dmc4-notes.md 15 (5.3 of 20.4 ms
+  in the heavy scenes is depth and colour copying: the first target).
+- 2026-12-19: the dark opening is the game's own grading, not a fault (dmc4-notes.md 14). Open for the user: `banjo_renut_game_gamma`, the game's
+  display curve. Found on the way: the port menu's Brightness row does nothing while that key is off.
+- Next shader cache: merge out/console/run4_final (pipeline_list.bin, deko3d_shaders.bin). The profiler is still on in the card's dmc4.toml.

@@ -346,3 +346,49 @@ None is in yet: they go in after the first start on the Switch build, each under
   background. Runs rdchh1 and fix1 both have them; the captures themselves are right.
 - **Shader cache 3:** lists emu5, emu6, emu_fix1, console2 and console3 over the console's own cache: 4,485 variants, 17.5 MB, 0
   failed, 0 missing for console run 3. The cache played in run 3 lacked 255 of that run's 1,033.
+
+## 14. The dark opening, and the game's display curve (2026-12-19)
+
+The question: the blacks of a new game's opening (Nero running to the cathedral while Kyrie sings) look too deep on the console. Looked at in
+the emulator, RenderDoc captures of the whole opening (out/emu_runs/open2, 40 captures; capture 1 the street, capture 7 Nero's face).
+
+- The blacks are the game's own grading. The last colour step of the frame is a 3 x 4 colour matrix (constants c48-c50). In the street shot it is
+  x * 1.0989 - 0.0989 (with a little mixing between the channels): black is put at 0.09, so everything under 23 of 255 becomes 0. Nero's
+  close shot has x * 1.0309 - 0.0309 (black at 0.03). The values change with the shot.
+- Street shot, share of the picture that is exactly 0: 0 % in every step before that matrix, 44.7 % after it, 44.7 % in the output. The formula with
+  the game's constants gives the drawn picture to within 1 of 255. The detail is there before the step (out/street_step.png: left after, right before).
+- No gamma conversion is missing in the steps read: the scene target is plain 2_10_10_10 (the shaders write half the colour), the tone step is
+  2 * 0.9 * x, and neither it nor the colour steps has gamma code, in or out. The log names no gamma target format.
+- NOT checked: a picture of a real Xbox 360 beside it.
+
+The display curve. The game loads a curve into the 360's display (D3DDevice_SetGammaRamp); `banjo_renut_game_gamma` (off) leaves it out. Measured
+with it on (emulator, run gamma1), 8 bits in -> out: 0 -> 0, 1 -> 2.5, 2 -> 3.5, 4 -> 5.2, 8 -> 9.2, 16 -> 17.4, 32 -> 32.9, 128 -> 127.1, 255 -> 251.3.
+So near-blacks come out 1 to 1.5 steps brighter and 0 stays 0: a small true difference, not the cause of the look. Turning it on changes the picture
+a little: the user's decision.
+
+- The game's own brightness screen (uOptionBrightness, table 0x820A9888) is a test picture for the TV. Its functions (read) have no slider and
+  do not touch the curve.
+- The port's menu row Brightness (`ssasr_brightness`) works on that curve: with `banjo_renut_game_gamma` off it does NOTHING. It moves the midtones;
+  what the matrix has cut to 0 stays 0.
+
+## 15. Console run 4: where the GPU's time goes (2026-12-18, handheld, the GPU profiler on)
+
+Both picture faults of section 13 are gone on the console (the user). 78 windows of 10 s: 46 at 58 fps or more (GPU 13.6 ms, render thread 7.8);
+32 under (frame 21.1 ms, GPU 18.5, render thread 9.0, the game thread's own 8.0). In 27 of the 32 the GPU fills the frame. The worst: crowded fights,
+23:49-23:52, GPU 23-27 ms, 37-48 fps. The 25 heavy profile blocks (17 ms or more), 20.4 ms a frame on average:
+
+| ms | what |
+|---|---|
+| 10.85 | scene and full-screen draws at 1280x720 |
+| 2.71 | depth resolves |
+| 1.61 | colour resolves |
+| 1.02 | SyncColorView |
+| 1.00 | depth-only draws at 1280x720 |
+| 1.50 | draws at 640x360 and 320x180 (post-processing) |
+| 0.62 | shadow maps 2048x2048 |
+| 0.46 | present |
+
+5.3 ms of it is copying (the two resolves and SyncColorView). That is the first place to cut with the same pixels. In a late 10 s report about 3 depth
+resolves a frame are drawn after all (2 because a draw writes depth, 1 "other") and 3 colour ones. Candidates: those, and
+`sasrt_gpu_lazy_depth_resolve` (off). The single draw of PS 27515A9AEB7A09D1 costs 0.82 ms. 60 fps in the heavy blocks needs about 4 ms less on
+average, and 7-10 ms less in the worst fights, so the copies alone do not give a locked 60 there.
