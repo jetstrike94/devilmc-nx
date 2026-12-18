@@ -2,7 +2,7 @@
 """dmc4-nx (2026-12-18): a PC run in which one guest thread gets only part of the CPU time it wants, as a slower console core
 would give it (console run 1: the movie decoder at 98 % of a core made 0.67 of the film's speed). The thread is found by its
 name's start in the one process given; its free use is measured first, then it is held to SHARE of that by suspending it.
-  python -u tools/pc_slow_thread.py <run name> <seconds> <share, 1 = free> <thread name start> <input script> [every]"""
+  python -u tools/pc_slow_thread.py <run name> <seconds> <share, 1 = free> <thread name start> <input script> [every] [--more=settings ...]"""
 import ctypes as C, glob, os, shutil, subprocess, sys, threading, time
 from ctypes import wintypes as W
 NAME, SECS, SHARE, WHO, SCRIPT = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4], sys.argv[5]
@@ -38,7 +38,7 @@ started = time.time()
 p = subprocess.Popen([EXE + '/renut.exe', f'--log_file={LOGS}/{NAME}.log', '--audio_mute=true', '--window_start_minimized=false',
                       '--fullscreen=false', f'--game_data_root={os.path.dirname(ROOT)}/game', f'--user_data_root={ROOT}/out/pc_user',
                       f'--nfsmw_captura_cada_s={EVERY}', '--nfsmw_captura_max=60', '--log_file_writer=false',
-                      '--renut_gpu_backend=vulkan', f'--input_script={SCRIPT}'], cwd=EXE,
+                      '--renut_gpu_backend=vulkan', f'--input_script={SCRIPT}', *sys.argv[7:]], cwd=EXE,
                      stdout=open(LOGS + '/stdout.txt', 'w'), stderr=open(LOGS + '/stderr.txt', 'w'))
 t0 = time.time(); say = lambda *a: print(f'{time.time() - t0:6.1f} s', *a)
 say('pid', p.pid); pid = p.pid

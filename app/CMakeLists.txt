@@ -549,7 +549,8 @@ set(RENUT_SOURCES
     src/cpu/blur_microbench.cpp
     # dmc4-nx (2026-12-17): Katamari's stage diagnostic (src/cpu/katamari_stage_diag.cpp) and WMV movie hook
     # (src/cpu/katamari_wmv_ffmpeg.cpp) read and hook Katamari's addresses: not built. Devil May Cry 4's movies
-    # (nativeXenon/movie/*.wmv) need a hook at its own player first (docs/dmc4-notes.md).
+    # (nativeXenon/movie/*.wmv) have their own (docs/dmc4-notes.md 8).
+    src/cpu/dmc4_wmv_ffmpeg.cpp
     # katamari-nx: the native copies of hot game functions (banjo_hot_guest.cpp and its shards), from this game's PC
     # profile (docs/katamari-notes.md, "Hot functions"): src/cpu/hot/localized.txt and hand.txt.
     src/cpu/banjo_hot_guest.cpp

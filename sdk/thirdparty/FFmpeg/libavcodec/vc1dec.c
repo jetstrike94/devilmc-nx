@@ -39,6 +39,7 @@
 #include "vc1.h"
 #include "vc1data.h"
 #include "libavutil/avassert.h"
+#include "libavutil/imgutils.h"
 
 
 #if CONFIG_WMV3IMAGE_DECODER || CONFIG_VC1IMAGE_DECODER
@@ -628,6 +629,7 @@ static int vc1_decode_frame(AVCodecContext *avctx, void *data,
     VC1Context *v = avctx->priv_data;
     MpegEncContext *s = &v->s;
     AVFrame *pict = data;
+    AVFrame *older = NULL; // dmc4-nx: the reference before the last one, kept for a skipped P picture (below)
     uint8_t *buf2 = NULL;
     const uint8_t *buf_start = buf, *buf_start_second_field = NULL;
     int mb_height, n_slices1=-1;
@@ -876,6 +878,12 @@ static int vc1_decode_frame(AVCodecContext *avctx, void *data,
         else
             s->next_p_frame_damaged = 0;
     }
+
+    /* dmc4-nx (2026-12-18): for a skipped P picture Microsoft's decoder (the Xbox 360's WMV9 library) swaps its two
+     * reference pictures and copies nothing, so the "new" reference is the older one. FFmpeg repeats the newer one. Seen in
+     * Devil May Cry 4's adv_for.wmv: B pictures between skipped ones show the two references in turn. */
+    if (v->p_frame_skipped && v->profile == PROFILE_ADVANCED && s->last_picture_ptr && s->last_picture_ptr->f->data[0])
+        older = av_frame_clone(s->last_picture_ptr->f);
 
     if ((ret = ff_mpv_frame_start(s, avctx)) < 0) {
         goto err;
@@ -1128,6 +1136,11 @@ static int vc1_decode_frame(AVCodecContext *avctx, void *data,
             ff_er_frame_end(&s->er);
     }
 
+    if (older) {
+        AVFrame *f = s->current_picture_ptr->f;
+        av_image_copy(f->data, f->linesize, (const uint8_t **)older->data, older->linesize, f->format, f->width, f->height);
+    }
+
     ff_mpv_frame_end(s);
 
     if (avctx->codec_id == AV_CODEC_ID_WMV3IMAGE || avctx->codec_id == AV_CODEC_ID_VC1IMAGE) {
@@ -1163,6 +1176,7 @@ image:
     }
 
 end:
+    av_frame_free(&older);
     av_free(buf2);
     for (i = 0; i < n_slices; i++)
         av_free(slices[i].buf);
@@ -1170,6 +1184,7 @@ end:
     return buf_size;
 
 err:
+    av_frame_free(&older);
     av_free(buf2);
     for (i = 0; i < n_slices; i++)
         av_free(slices[i].buf);

@@ -17,4 +17,7 @@ static const AVCodec* const codec_list[] = {
 #if CONFIG_WMV3_DECODER
     &ff_wmv3_decoder,
 #endif
+#if CONFIG_VC1_DECODER  // dmc4-nx (2026-12-18, nights-nx's): the attract movie is VC-1 advanced profile (WVC1)
+    &ff_vc1_decoder,
+#endif
     NULL};
