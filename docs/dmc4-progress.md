@@ -87,3 +87,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 23:07 Switch and emulator builds with both fixes. 23:08-23:24 emulator run fix1, boot to the result screen: squares gone, no blue, no new error.
 - 23:27 Shader cache 3 from every run's list (255 variants that console run 3 compiled in play are in it). to_sd has the new NRO and cache; the
   card has NOT got them. Next, with the user's word: copy both, console run 4 (the blue cutscene, a GPU profile by pass).
+- 23:36 (the user's word) The new NRO and shader cache 3b (4,495 variants: cache 3 and what the card's own had gained) put on the card and read
+  back identical. The card's files from before are in out/console/run3b_final. dmc4.toml there is as it was: no GPU profile yet.
