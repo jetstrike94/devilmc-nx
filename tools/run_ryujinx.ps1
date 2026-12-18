@@ -1,7 +1,7 @@
 # katamari-nx: one emulator run of the NRO in the user's patched Ryubing with this port's own data folder
 # (docs/porting-start-here.md of banjo-nx: "Build and test essentials"). Started minimised; refuses to start while any
 # Ryujinx runs or when the free commit memory is under -MinCommitGB; stops only the process it started.
-#   powershell -File tools/run_ryujinx.ps1 -Seconds 300 -Name emu1 [-Toml <a katamari.toml with test keys>]
+#   powershell -File tools/run_ryujinx.ps1 -Seconds 300 -Name emu1 [-Toml <a dmc4.toml with test keys>]
 # renut-ultimate (2026-11-07): its own data folder (ryu-data\renut-ultimate, made from katamari-nx's), and the NRO of
 # app\out\<-Build> copied to its SD at each run (katamari-nx's folder and NRO are left alone).
 param([int]$Seconds = 240, [string]$Name = "emu", [string]$Toml = "", [double]$MinCommitGB = 12, [string]$Build = "switch")
@@ -23,7 +23,7 @@ $built = Join-Path $root "app\out\$Build\renut.nro"
 if (-not (Test-Path $built)) { Write-Output "no NRO at $built"; exit 4 }
 Copy-Item $built $nro -Force
 # ilomilo-nx (2026-11-25; renut-ultimate port 291): the SD's own toml is put back after the run.
-$sdToml = Join-Path $sd "katamari.toml"
+$sdToml = Join-Path $sd "dmc4.toml"  # dmc4-nx: the file this NRO reads (renut_app.h)
 $savedToml = Join-Path $root "out\emu_sd_toml_saved.toml"
 if ($Toml) { if (Test-Path $sdToml) { Copy-Item $sdToml $savedToml -Force } else { Remove-Item $savedToml -ErrorAction SilentlyContinue }; Copy-Item $Toml $sdToml -Force }
 # renut-ultimate (2026-11-11, port 78; sasrt-nx's idea 27): an NRO without the copies' guard forms (the everyday and

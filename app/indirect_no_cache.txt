@@ -1,2 +1,26 @@
-# dmc4-nx: polymorphic indirect call sites without the one-entry cache (tools/indirect_no_cache.py). Katamari's
-# taken out (2026-12-17). <function> <site>  # calls, busiest target's share
+# renut-ultimate (game-code idea 72, tools/indirect_no_cache.py): the polymorphic indirect call sites of a PC
+# census (indirect_play.txt; at least 100000 calls, the busiest target under 0.5 of them): tools/indirect_calls.py writes them
+# without the one-entry site cache. <function> <site>  # calls, busiest target's share
+824735A0 4  # 8139201 calls, 49.2 %
+82100320 0  # 4996903 calls, 0.9 %
+82136FB8 1000  # 4002021 calls, 2.9 %
+8213C078 0  # 2746379 calls, 44.2 %
+822D4850 1001  # 2526557 calls, 43.1 %
+822D6AB8 2  # 2515863 calls, 4.5 %
+82137060 1000  # 2166436 calls, 2.1 %
+822D6AB8 1  # 1373350 calls, 0.4 %
+822D6AB8 0  # 1373350 calls, 0.4 %
+829779B8 3  # 665315 calls, 33.5 %
+829779B8 2  # 665315 calls, 33.5 %
+82470890 0  # 601170 calls, 30.4 %
+829779B8 0  # 479321 calls, 12.8 %
+8253B9D8 1  # 405037 calls, 25.0 %
+82941A58 3  # 328338 calls, 11.1 %
+82941A58 10  # 317032 calls, 13.2 %
+8253A870 1  # 212023 calls, 25.0 %
+82470108 2  # 167053 calls, 27.5 %
+82941A58 0  # 144540 calls, 18.3 %
+82941A58 4  # 142360 calls, 7.7 %
+82941A58 6  # 135421 calls, 26.5 %
+827A2538 0  # 106015 calls, 25.0 %
+8253D760 7  # 106013 calls, 25.0 %

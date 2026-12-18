@@ -21,6 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # renut-ultimate (2026-11-13): also the PC build's own compiler folder (devkitPro's MSYS2 clang64, CMAKE_CXX_COMPILER).
 SYMBOLIZER = [os.path.join(os.path.dirname(ROOT), '_tools', 'llvm', 'bin', 'llvm-symbolizer.exe'),
               'C:/devkitPro/msys2/clang64/bin/llvm-symbolizer.exe',
+              # dmc4-nx (2026-12-18): Visual Studio's clang folder, where tools/build_pc.bat's compiler is here.
+              'C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/Llvm/x64/bin/llvm-symbolizer.exe',
               'C:/Program Files/LLVM/bin/llvm-symbolizer.exe',  # port 610 (kanelynch-nx): an LLVM installed for Windows
               'llvm-symbolizer']
 LINE = re.compile(r'\[census\] flush-mode switch sites.*?:((?: \+[0-9A-F]+:\d+)+)')
