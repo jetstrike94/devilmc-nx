@@ -105,3 +105,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   too). 01:33 the exact package started in the emulator (its own dmc4.toml): clears joined, 0 shader compiles. It needs `renut_prefetch_selftest = false`
   there (run ship4 ended at the first frame without it: the emulator's limit, the console passes that test) and an `input_script` for live input.
   to_sd has the new NRO and cache; the card has NOT got them. Next, with the user's word: copy both, console run 5 with the profiler, compare with run 4.
+- Later the same night, on the user's word ("Yes, copy them"): the NRO (74,212,768 bytes) and shader cache 4 (19,141,212 bytes) copied to the card and
+  read back, byte for byte the same. The card's dmc4.toml was left alone: the GPU profiler is still on in it. Console run 5 is the user's to play.
