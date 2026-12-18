@@ -392,3 +392,33 @@ Both picture faults of section 13 are gone on the console (the user). 78 windows
 resolves a frame are drawn after all (2 because a draw writes depth, 1 "other") and 3 colour ones. Candidates: those, and
 `sasrt_gpu_lazy_depth_resolve` (off). The single draw of PS 27515A9AEB7A09D1 costs 0.82 ms. 60 fps in the heavy blocks needs about 4 ms less on
 average, and 7-10 ms less in the worst fights, so the copies alone do not give a locked 60 there.
+
+## 16. Image copies taken out, and the display curve on (2026-12-19)
+
+No picture change is meant by the copy keys; the display curve is the user's decision (section 14) and is on in the built-in settings.
+
+How a resolve works here: it is not drawn. The texture samples the target's own image until something writes the target; then the copy is drawn
+(`MaterialiseLocked`). When the target is about to be replaced WHOLE, the texture can take the image and the target gets another: no copy.
+
+`dmc4_diag_handover_lines` (off) logs every 10 s which source line still draws a copy, from which target, and why an image was not taken.
+
+| key | default | what |
+|---|---|---|
+| `dmc4_cover_takes` | on | A draw that replaces the whole target (a pass-through vertex shader of `Dmc4CoverVs`, no blending, every channel, no test that can drop a pixel, proven to cover it) gives the old image to its texture. Also the shadow map's clear, which the game draws with no pixel shader (vs EA09C80C19A0A46B). |
+| `dmc4_cover_skips_sync` | on | The same proof: the EDRAM view's old contents are not copied in before such a draw (`SyncColorViewBeforeDrawLocked`). |
+| `renut_resolve_clear_joins` | on here (base: off) | Base port 797. The game clears the scene in two halves, rows 0-384 and 384-720, back to back (guest loop sub_8246A5A0): neither was a whole clear, so scene colour and depth were both copied. Joined, they are one whole clear. |
+
+The edges are now worked out in 1/256 of a pixel, as the rasterizer has them. The post passes' viewport starts at 0.50001526 at 1920x1080; without the
+rounding the proof said row 0 was not covered. One picture seemed to say the same: on the console's result screen row 0 differs from row 1. It does so
+in the emulator too and in the first COLUMN as well, and no other console picture shows it: it is the game's own edge.
+
+Left over in play, a frame: 1 depth copy (B9AA0620 to B9AA04A0; a later draw writes that depth, so it is needed) and 1 colour copy into the displayed
+image (`banjo_deko3d_scanout_handover` would save it, but must stay off with `banjo_renut_all_surface_headers`). Before: shadow depth, scene depth twice,
+scene colour, the post pass's colour and the displayed image. 3 view copies a frame are left out as well.
+
+Checked in the emulator (run cover4, every key on, played by hand: tutorial on, from the title to Mission 1's result screen): the cutscene that was
+once blue, the gun marks on the result screen, every lesson and the fight. No wrong picture seen, no "hand-over lost", no draw left unproven.
+NOT checked: the time it saves (only the console can say), and the white flashes of the Devil Bringer cutscene against another build (they look
+right; no earlier run had pictures of that scene).
+
+Emulator tip: the screenshot feature stops after 1,000 pictures (about 19 minutes). out/winshot.ps1 photographs the emulator's window instead.

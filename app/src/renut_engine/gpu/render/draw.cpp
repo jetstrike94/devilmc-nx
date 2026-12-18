@@ -34,6 +34,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <cstdlib>
+#include <set>
 #include <vector>
 
 #include <plume_render_interface.h>
@@ -3516,7 +3517,8 @@ inline bool HandOverSourceIsDrawTarget(const HostSurface *source) {
       return true;
   return false;
 }
-void DepthHandOverBeforeBindLocked(HostSurface *surface, const plume::RenderRect *clear_rect, u32 clear_flags);
+void DepthHandOverBeforeBindLocked(HostSurface *surface, const plume::RenderRect *clear_rect, u32 clear_flags,
+                                   int line = __builtin_LINE());  // dmc4-nx: the line that asks (dmc4_diag_handover_lines)
 // ssasr-nx (2026-11-28, ssasr_handover_pingpong): DepthHandOverBeforeBindLocked's 'clear_rect' is a draw's proven cover.
 constexpr u32 kPingPongCoverFlag = 0x80000000u;
 extern uint64_t g_pingpong[6];
@@ -4461,7 +4463,9 @@ inline bool S4ep2ViewSync32FloatOn() {
 // left out.)
 void SyncColorViewLocked(HostSurface *surface);
 void ApplyEdramWipeBeforeDrawLocked(HostSurface *surface);  // dmc4-nx
-void SyncColorViewBeforeDrawLocked(const Targets &t, u32 color_mask) {
+// dmc4-nx (dmc4_cover_skips_sync): 'replaced(i)': the draw writes every pixel of colour target i, nothing to carry into it.
+template <typename Replaced>
+void SyncColorViewBeforeDrawLocked(const Targets &t, u32 color_mask, const Replaced &replaced) {
   if (!t.color_count || !color_mask)
     return;
   for (u32 i = 0; i < t.color_count; ++i) {
@@ -4470,7 +4474,7 @@ void SyncColorViewBeforeDrawLocked(const Targets &t, u32 color_mask) {
       continue;
     if (target->edram_wiped) [[unlikely]]
       ApplyEdramWipeBeforeDrawLocked(target);  // dmc4-nx (dmc4_edram_wipe_before_draw)
-    if (g_blur_color_write_last <= target->write_seq)
+    if (g_blur_color_write_last <= target->write_seq || replaced(i))
       continue;
     SyncColorViewLocked(target);
   }
@@ -18362,6 +18366,174 @@ bool ProfileMarkKeptOn_slow_() {
   return ::banjo::renut_gpu::DrawSwitchFill(::banjo::renut_gpu::kDsProfileMarkKept,
                                             on && banjo::renut_gpu::g_ab_off_plain != 571);
 }
+// dmc4-nx (2026-12-19): the host pixels this draw writes, every one of them and nothing outside, when that can be proven. The
+// game's full-screen passes: a rectangle list of three corners at exactly -1 and 1 (z inside the clip range, w 1), through one of
+// the vertex shaders whose position is the stream's as it is (read from the shaders themselves, out/passvs.py: "direct"), and
+// nothing that drops a pixel: no kill, alpha test, alpha to coverage, clip plane, stencil test, nor a depth test that can fail.
+// The viewport's pixels by their centres, the left and top edges inclusive (the rasterizer's rule), cut to the scissor.
+bool Dmc4CoverVs(uint64_t hash) {
+  switch (hash) {
+  case 0x193614BC9641E4EAull:
+  case 0x3C481A74A07BC51Eull:
+  case 0x79F4029EA0A49785ull:
+  case 0x8158E0DD2DF70F33ull:
+  case 0x9B5F347C38BA4C19ull:
+  case 0x9ED08936D3B8E14Bull:
+  case 0xB4BC2E8D3B539331ull:
+  case 0xB984A3246BF22F95ull:
+  case 0xEA09C80C19A0A46Bull:  // position only: the shadow map's clear
+  case 0xCEB4119E39DF4812ull:
+  case 0xFDEB25D7B0DEC033ull:
+    return true;
+  default:
+    return false;
+  }
+}
+bool Dmc4CoverRect(const GuestDevice &device, const DrawCall &call, const ShaderRecord &vs, const ShaderRecord *ps,
+                   const VertexDeclarationRecord *declaration, const u32 *shader_strides, const Targets &t,
+                   const ViewportState &vp, plume::RenderRect &r) {
+  if (call.primitive != kRectangleList || call.indexed || call.count != 3 || call.tessellation || !declaration ||
+      !Dmc4CoverVs(vs.hash))
+    return false;
+  const d3d::ControlPacket &cp = device.dev().m_ControlPacket;
+  const u32 cc = u32(cp.ColorControl), dc = u32(cp.DepthControl);
+  if ((ps && (!ps->entry || (ps->entry->shaderFlags & kShaderFlagPixelKill))) || ((cc & 8u) && (cc & 7u) != 7u) ||
+      (cc & 16u) || (u32(cp.ClipControl) & 0x3Fu) ||
+      (t.depth && (((dc & 2u) && ((dc >> 4) & 7u) != 7u) ||
+                   ((dc & 1u) && (((dc >> 8) & 7u) != 7u || (dc & 0x80u))))) ||
+      vp.screen_space || vp.depth_remap[0] != 0.0f ||
+      !(vp.viewport.width > 0.0f) || !(vp.viewport.height > 0.0f))
+    return false;
+  const HostVertexElement *pos = nullptr;
+  for (const HostVertexElement &e : declaration->layout.streams[0].elements)
+    if (e.usage == 0 && e.usage_index == 0)
+      pos = &e;
+  if (!pos || pos->guest_offset != 0 || (pos->type.format != 57 && pos->type.format != 38) || pos->type.swizzle[0] != 0 ||
+      pos->type.swizzle[1] != 1 || pos->type.swizzle[2] != 2)
+    return false;
+  const u32 words = pos->type.format == 38 ? 4 : 3;
+  const StreamSource src = GetStreamSource(device, call, vs, shader_strides, 0);
+  if (!src.data || src.held || src.endian != 2 || src.stride < words * 4 || call.start_vertex + 3 > src.vertex_count)
+    return false;
+  bool corner[2][2] = {};
+  for (u32 i = 0; i < 3; ++i) {
+    float p[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    for (u32 k = 0; k < words; ++k) {
+      const u8 *b = src.data + size_t(call.start_vertex + i) * src.stride + k * 4;
+      p[k] = std::bit_cast<float>((u32(b[0]) << 24) | (u32(b[1]) << 16) | (u32(b[2]) << 8) | b[3]);
+    }
+    if ((p[0] != -1.0f && p[0] != 1.0f) || (p[1] != -1.0f && p[1] != 1.0f) || !(p[2] >= 0.0f && p[2] <= 1.0f) ||
+        p[3] != 1.0f || corner[p[0] > 0.0f][p[1] > 0.0f])
+      return false;
+    corner[p[0] > 0.0f][p[1] > 0.0f] = true;
+  }
+  // The edges as the GPU's rasterizer has them, in 1/256 of a pixel: the game's half-pixel offset comes out as 0.50001526 at
+  // some sizes, which is 0.5 there. (Checked in the console's own pictures: their first row is drawn by these passes.)
+  const auto edge = [](float v) { return int32_t(std::ceil(std::round(double(v) * 256.0) / 256.0 - 0.5)); };
+  r = plume::RenderRect(std::max(edge(vp.viewport.x), vp.scissor.left), std::max(edge(vp.viewport.y), vp.scissor.top),
+                        std::min(edge(vp.viewport.x + vp.viewport.width), vp.scissor.right),
+                        std::min(edge(vp.viewport.y + vp.viewport.height), vp.scissor.bottom));
+  return r.right > r.left && r.bottom > r.top;
+}
+inline bool Dmc4CoversWhole(const HostSurface &s, const plume::RenderRect &r) {
+  return s.samples == plume::RenderSampleCount::COUNT_1 && r.left <= 0 && r.top <= 0 &&
+         r.right >= int32_t(s.scale.Size(s.width)) && r.bottom >= int32_t(s.scale.Size(s.height));
+}
+// The first colour target written whole and with nothing of what it held: every channel, no blending. (Every pixel shader the
+// game draws with those vertex shaders writes it; the other targets are not looked at.)
+inline bool Dmc4ReplacesColor(const d3d::ControlPacket &cp, u32 color_mask) {
+  return (color_mask & 0xFu) == 0xFu && (u32(cp.BlendControl0) & 0x1FFF1FFFu) == 0x00010001u;
+}
+
+// dmc4-nx (2026-12-19): no copy of a target's pixels right before a draw that replaces them all.
+//   * The shadow map: the game clears it by drawing a rectangle over it (test ALWAYS), not with a clear: the last frame's shadow
+//     texture, left in the target's image, was drawn out first, the largest copy of the frame. The texture takes the image instead,
+//     as at a whole clear, and the target another one.
+//   * A colour target of a post-processing pass that holds a resolve: the same.
+//   * A colour target another view of its EDRAM was written after (SyncColorView): its old pixels are not converted into it.
+REXCVAR_DEFINE_BOOL(dmc4_cover_takes, true, "DMC4/Renderer",
+                    "deko3d: a draw proven to write every pixel of a target (a full-screen rectangle, its corners read) lets "
+                    "the texture resolved from that target keep the image instead of copying it first. The same pixels. "
+                    "Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_BOOL(dmc4_cover_skips_sync, true, "DMC4/Renderer",
+                    "deko3d: the pixels another EDRAM view wrote are not converted into a colour target right before a draw "
+                    "proven to write every pixel of it (asura_renut_view_sync_32bpp). The same pixels. Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+uint64_t g_dmc4_cover[4] = {};  // depth images taken, colour images taken, view copies left out, handed targets not proven
+void Dmc4CoverReport() {
+  static auto next = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  const auto now = std::chrono::steady_clock::now();
+  if (now < next)
+    return;
+  next = now + std::chrono::seconds(10);
+  RGPU_INFO("[renut] full-screen covers (dmc4_cover_takes, dmc4_cover_skips_sync), 10 s: {} depth images taken, {} colour images "
+            "taken, {} view copies left out; {} draws of a pass-through shader into a handed target not proven",
+            g_dmc4_cover[0], g_dmc4_cover[1], g_dmc4_cover[2], g_dmc4_cover[3]);
+  std::fill(std::begin(g_dmc4_cover), std::end(g_dmc4_cover), 0);
+}
+// The first draws of each shader pair into a target that holds a resolve and was not taken, with what the proof reads (the key
+// dmc4_diag_handover_lines, defined below).
+void Dmc4NoteNotTaken(const GuestDevice &device, const Targets &t, const ShaderRecord *ps, const DrawCall &call,
+                      const ShaderRecord &vs, u32 color_mask, const char *why);
+void Dmc4CoverTakeLocked(const GuestDevice &device, const Targets &t, const ShaderRecord *ps, const DrawCall &call,
+                         const ShaderRecord &vs, const VertexDeclarationRecord *declaration, const u32 *shader_strides,
+                         u32 color_mask) {
+  bool handed = t.depth && t.depth->handed;
+  for (u32 i = 0; i < t.color_count; ++i)
+    handed |= t.colors[i] && t.colors[i]->handed;
+  if (!handed) [[likely]]
+    return;
+  if (!Dmc4CoverVs(vs.hash)) {
+    Dmc4NoteNotTaken(device, t, ps, call, vs, color_mask, "another vertex shader");
+    return;
+  }
+  static const bool on = REXCVAR_GET(dmc4_cover_takes) && IsDeko3DSw();
+  if (!on)
+    return;
+  Dmc4CoverReport();
+  const d3d::ControlPacket &cp = device.dev().m_ControlPacket;
+  plume::RenderRect r;
+  const ViewportState vp = ComputeViewport(device, t);
+  if (vp.pixel_origin[0] != 0.0f || vp.pixel_origin[1] != 0.0f ||
+      !Dmc4CoverRect(device, call, vs, ps, declaration, shader_strides, t, vp, r)) {
+    ++g_dmc4_cover[3];
+    Dmc4NoteNotTaken(device, t, ps, call, vs, color_mask, "cover not proven");
+    return;
+  }
+  // The depth: test ALWAYS and written; a target whose stencil was ever used keeps the copy (DepthHandOverBeforeBindLocked).
+  if (HostSurface *d = t.depth; d && d->handed && (u32(cp.DepthControl) & 0x76u) == 0x76u && !d->stencil_used &&
+                                Dmc4CoversWhole(*d, r)) {
+    const plume::RenderRect whole(0, 0, int32_t(d->width), int32_t(d->height));
+    DepthHandOverBeforeBindLocked(d, &whole, 0x10u);
+    ++g_dmc4_cover[0];
+  }
+  if (HostSurface *c = t.color_count ? t.colors[0] : nullptr;
+      ps && c && c->handed && Dmc4ReplacesColor(cp, color_mask) && Dmc4CoversWhole(*c, r)) {
+    const plume::RenderRect whole(0, 0, int32_t(c->width), int32_t(c->height));
+    DepthHandOverBeforeBindLocked(c, &whole, 1u);
+    ++g_dmc4_cover[1];
+  } else if (c && c->handed) {
+    Dmc4NoteNotTaken(device, t, ps, call, vs, color_mask, "not every pixel or channel replaced");
+  }
+}
+// Whether the draw replaces every pixel of colour target i (asked right before a view copy into it).
+bool Dmc4CoverSkipsSync(const GuestDevice &device, const Targets &t, const ShaderRecord *ps, const DrawCall &call,
+                        const ShaderRecord &vs, const VertexDeclarationRecord *declaration, const u32 *shader_strides,
+                        const ViewportState &vp, u32 color_mask, u32 i) {
+  if (!ps || i != 0 || !Dmc4CoverVs(vs.hash)) [[likely]]
+    return false;
+  static const bool on = REXCVAR_GET(dmc4_cover_skips_sync) && IsDeko3DSw();
+  plume::RenderRect r;
+  if (!on || vp.pixel_origin[0] != 0.0f || vp.pixel_origin[1] != 0.0f ||
+      !Dmc4ReplacesColor(device.dev().m_ControlPacket, color_mask) ||
+      !Dmc4CoverRect(device, call, vs, ps, declaration, shader_strides, t, vp, r) || !Dmc4CoversWhole(*t.colors[i], r))
+    return false;
+  ++g_dmc4_cover[2];
+  Dmc4CoverReport();
+  return true;
+}
+
 // dmc4-nx (2026-12-18, dmc4_depth_overwrite): on the console a full-screen draw that overwrites depth (test ALWAYS, the depth
 // from its pixel shader: ps 27515A9AEB7A09D1) kept only the pixels GREATER_EQUAL the old depth: the blue cutscene after the
 // rolling lesson. The cause in the GPU is not known; neither step changes a picture that was right.
@@ -18383,43 +18555,9 @@ void DepthOverwriteBeforeDrawLocked(plume::RenderCommandList *cmd, const GuestDe
     banjo::renut_gpu::record::ResendDepthState(cmd);
   if (!(mode & 2))
     return;
-  // Every pixel of 'r' written: three corners at exactly -1 and 1, z inside the clip range, nothing that drops a pixel.
-  const u32 cc = u32(cp.ColorControl);
-  if (vs.hash != 0xB984A3246BF22F95ull || call.primitive != kRectangleList || call.indexed || call.count != 3 ||
-      call.tessellation || !declaration || t.depth->samples != plume::RenderSampleCount::COUNT_1 || !ps || !ps->entry ||
-      (ps->entry->shaderFlags & kShaderFlagPixelKill) || ((cc & 8u) && (cc & 7u) != 7u) || (cc & 16u) ||
-      (u32(cp.ClipControl) & 0x3Fu) || ((dc & 1u) && (((dc >> 8) & 7u) != 7u || (dc & 0x80u))) || vp.screen_space ||
-      vp.depth_remap[0] != 0.0f || !(vp.viewport.width > 0.0f) || !(vp.viewport.height > 0.0f))
-    return;
-  const HostVertexElement *pos = nullptr;
-  for (const HostVertexElement &e : declaration->layout.streams[0].elements)
-    if (e.usage == 0 && e.usage_index == 0)
-      pos = &e;
-  if (!pos || pos->guest_offset != 0 || (pos->type.format != 57 && pos->type.format != 38) || pos->type.swizzle[0] != 0 ||
-      pos->type.swizzle[1] != 1 || pos->type.swizzle[2] != 2)
-    return;
-  const u32 words = pos->type.format == 38 ? 4 : 3;
-  const StreamSource src = GetStreamSource(device, call, vs, shader_strides, 0);
-  if (!src.data || src.held || src.endian != 2 || src.stride < words * 4 || call.start_vertex + 3 > src.vertex_count)
-    return;
-  bool corner[2][2] = {};
-  for (u32 i = 0; i < 3; ++i) {
-    float p[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-    for (u32 k = 0; k < words; ++k) {
-      const u8 *b = src.data + size_t(call.start_vertex + i) * src.stride + k * 4;
-      p[k] = std::bit_cast<float>((u32(b[0]) << 24) | (u32(b[1]) << 16) | (u32(b[2]) << 8) | b[3]);
-    }
-    if ((p[0] != -1.0f && p[0] != 1.0f) || (p[1] != -1.0f && p[1] != 1.0f) || !(p[2] >= 0.0f && p[2] <= 1.0f) ||
-        p[3] != 1.0f || corner[p[0] > 0.0f][p[1] > 0.0f])
-      return;
-    corner[p[0] > 0.0f][p[1] > 0.0f] = true;
-  }
-  const plume::RenderRect r(
-      std::max(int32_t(std::ceil(vp.viewport.x - 0.5f)), vp.scissor.left),
-      std::max(int32_t(std::ceil(vp.viewport.y - 0.5f)), vp.scissor.top),
-      std::min(int32_t(std::ceil(vp.viewport.x + vp.viewport.width - 0.5f)), vp.scissor.right),
-      std::min(int32_t(std::ceil(vp.viewport.y + vp.viewport.height - 0.5f)), vp.scissor.bottom));
-  if (r.right <= r.left || r.bottom <= r.top)
+  plume::RenderRect r;
+  if (vs.hash != 0xB984A3246BF22F95ull || t.depth->samples != plume::RenderSampleCount::COUNT_1 || !ps ||
+      !Dmc4CoverRect(device, call, vs, ps, declaration, shader_strides, t, vp, r))
     return;
   cmd->clearDepthStencil(true, false, 0.0f, 0u, &r, 1);
   static u32 logged = 0;
@@ -18795,6 +18933,8 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
     ++g_kept_unhanded;
   } else {
     DmcFullscreenTakeLocked(device, targets, device_ps, call, u32(device.dev().m_ValuesPacket.ColorMask));  // dmc_devil-nx
+    Dmc4CoverTakeLocked(device, targets, device_ps, call, *vs, declaration, shader_strides,
+                        u32(device.dev().m_ValuesPacket.ColorMask));
     HandOverBeforeDrawLocked(targets, u32(device.dev().m_ControlPacket.DepthControl),
                              u32(device.dev().m_ValuesPacket.StencilRefMask),
                              u32(device.dev().m_ValuesPacket.ColorMask) & 0xFFFFu);  // dmc_devil-nx: MakeKey's mask
@@ -20125,7 +20265,10 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
   if (EdramCarryOn()) [[unlikely]]
     CarryEdramBeforeDrawLocked(targets);
   if (AsuraViewSync32bppOn()) [[unlikely]]  // asura-nx
-    SyncColorViewBeforeDrawLocked(targets, f.kp_hot.color_mask);
+    SyncColorViewBeforeDrawLocked(targets, f.kp_hot.color_mask, [&](u32 i) {
+      return Dmc4CoverSkipsSync(device, targets, ps, call, *vs, declaration, shader_strides, f.viewport,
+                                f.kp_hot.color_mask, i);
+    });
   if (g_uip.active && targets.depth == g_uip.ui) [[unlikely]]  // ssasr-nx (2026-12-01, ssasr_ui_depth_partial)
     UiDepthBeforeDrawLocked(fast_dc, f.viewport.viewport, f.viewport.scissor);
   if (targets_changed || !g_bound.framebuffer || g_bound.framebuffer != f.bound_framebuffer ||
@@ -24540,6 +24683,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   g_draw_cube_mask = DrawCubeMask(vs->entry, ps ? ps->entry : nullptr);  // port 823 (tekken6-nx)
   g_fetch_3d_mask = Fetch3DMaskOf(vs, ps);  // kameo-nx (2026-11-03)
   DmcFullscreenTakeLocked(device, targets, ps, call, u32(device.dev().m_ValuesPacket.ColorMask));  // dmc_devil-nx
+  Dmc4CoverTakeLocked(device, targets, ps, call, *vs, declaration, shader_strides, u32(device.dev().m_ValuesPacket.ColorMask));
   // ssasr-nx (2026-11-28, ssasr_handover_pingpong): a draw into a target holding a resolve, or whose outside-the-rect
   // token still holds, looked at for a proven cover (the take below; the token kept by the write).
   plume::RenderRect pp_cover;
@@ -25332,7 +25476,9 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   if (pipeline && EdramCarryOn()) [[unlikely]]
     CarryEdramBeforeDrawLocked(targets);
   if (pipeline && AsuraViewSync32bppOn()) [[unlikely]]  // asura-nx
-    SyncColorViewBeforeDrawLocked(targets, key.color_mask);
+    SyncColorViewBeforeDrawLocked(targets, key.color_mask, [&](u32 i) {
+      return Dmc4CoverSkipsSync(device, targets, ps, call, *vs, declaration, shader_strides, viewport, key.color_mask, i);
+    });
   // blur-nx (2026-11-11, port 76; its key 220: blur_renut_edram_inherit): what other views wrote over a target this draw
   // keeps in part.
   if (pipeline)
@@ -28034,8 +28180,66 @@ REXCVAR_DEFINE_BOOL(renut_handover_retry_failed, false, "Renut",
                     "first failure, as before (port 466's quarantine then draws that target's later resolves)")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
+// dmc4-nx (2026-12-19): which line of this file had each resolve drawn after all, by texture.
+REXCVAR_DEFINE_BOOL(dmc4_diag_handover_lines, false, "DMC4/Diagnostics",
+                    "Every 10 s: the resolves left in their target's image that were drawn after all, by the line of "
+                    "render/draw.cpp that asked, the texture and the target. Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+void NoteMaterialiseLine(const HostTexture &d, int line) {
+  static const bool on = REXCVAR_GET(dmc4_diag_handover_lines);
+  if (!on) [[likely]]
+    return;
+  struct Entry {
+    int line;
+    u32 texture, target, width, height;
+    bool color, taken;
+    uint64_t count;
+  };
+  static std::vector<Entry> entries;
+  static auto next = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  const u32 target = d.handed_from ? d.handed_from->guest_va : 0;
+  const auto it = std::find_if(entries.begin(), entries.end(), [&](const Entry &e) {
+    return e.line == line && e.texture == d.guest_va && e.target == target;
+  });
+  if (it != entries.end())
+    ++it->count;
+  else if (d.handed_from || d.held_current)
+    entries.push_back({line, d.guest_va, target, d.width, d.height, d.handed_color, !d.handed_from, 1});
+  const auto now = std::chrono::steady_clock::now();
+  if (now < next)
+    return;
+  next = now + std::chrono::seconds(10);
+  std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) { return a.count > b.count; });
+  std::string list;
+  for (size_t i = 0; i < entries.size() && i < 16; ++i)
+    list += fmt::format("; {} at line {}: {} {:08X} {}x{} from {:08X}{}", entries[i].count, entries[i].line,
+                        entries[i].color ? "colour" : "depth", entries[i].texture, entries[i].width, entries[i].height,
+                        entries[i].target, entries[i].taken ? " (a taken image)" : "");
+  RGPU_INFO("[renut] resolves drawn after all, by line (dmc4_diag_handover_lines), 10 s{}", list);
+  entries.clear();
+}
+
+void Dmc4NoteNotTaken(const GuestDevice &device, const Targets &t, const ShaderRecord *ps, const DrawCall &call,
+                      const ShaderRecord &vs, u32 color_mask, const char *why) {
+  static const bool on = REXCVAR_GET(dmc4_diag_handover_lines);
+  static std::set<std::pair<uint64_t, uint64_t>> seen;
+  if (!on || seen.size() >= 64 || !seen.insert({vs.hash, ps ? ps->hash : 0}).second)
+    return;
+  const d3d::ControlPacket &cp = device.dev().m_ControlPacket;
+  const ViewportState vp = ComputeViewport(device, t);
+  const HostSurface *c = t.color_count ? t.colors[0] : nullptr;
+  RGPU_INFO("[renut] full-screen cover, not taken ({}): vs {:016X} ps {:016X}, primitive {} count {} indexed {}, colours {} "
+            "{:08X} {}x{} handed {}, depth {:08X} handed {}, mask {:X} blend {:08X} depth {:08X} colour {:08X} clip {:X}, viewport "
+            "{} {} {} {}, scissor {},{}-{},{}", why, vs.hash, ps ? ps->hash : 0, u32(call.primitive), call.count, call.indexed,
+            t.color_count, c ? c->guest_va : 0, c ? c->width : 0, c ? c->height : 0, c ? u32(c->handed) : 0,
+            t.depth ? t.depth->guest_va : 0, t.depth ? u32(t.depth->handed) : 0, color_mask, u32(cp.BlendControl0),
+            u32(cp.DepthControl), u32(cp.ColorControl), u32(cp.ClipControl), vp.viewport.x, vp.viewport.y, vp.viewport.width,
+            vp.viewport.height, vp.scissor.left, vp.scissor.top, vp.scissor.right, vp.scissor.bottom);
+}
+
 // Draws the resolve left out into the destination's own targets, from where its content is.
-bool MaterialiseLocked(HostTexture &d, bool words) {
+bool MaterialiseLocked(HostTexture &d, bool words, int line = __builtin_LINE()) {
+  NoteMaterialiseLine(d, line);  // dmc4-nx
   ++g_texture_epoch;
   BumpTextureBindings(d);  // banjo-nx (2026-10-27)
   const ClearRect src{d.last_src[0], d.last_src[1], d.last_src[2], d.last_src[3]};
@@ -28514,7 +28718,7 @@ void Pgr3TakeForCoverLocked(HostSurface *surface, const plume::RenderRect &host)
   ++g_handed_gen;
 }
 
-void DepthHandOverBeforeBindLocked(HostSurface *surface, const plume::RenderRect *clear_rect, u32 clear_flags) {
+void DepthHandOverBeforeBindLocked(HostSurface *surface, const plume::RenderRect *clear_rect, u32 clear_flags, int line) {
   if (!surface || !surface->handed)
     return;
   if (surface == g_pgr3_pending_surface) [[unlikely]] {  // pgr3-nx (pgr3_post_handover)
@@ -28580,11 +28784,21 @@ void DepthHandOverBeforeBindLocked(HostSurface *surface, const plume::RenderRect
               surface->guest_va, surface->width, surface->height, u32(surface->color_info_word) & 0xFFF,
               surface->writes, TextureFrameLocked(), list);
   }
+  if (clear_rect && !taker && !holders.empty()) [[unlikely]] {  // dmc4-nx: why a clear took nothing
+    static const bool lines = REXCVAR_GET(dmc4_diag_handover_lines);
+    static u32 logged = 0;
+    if (lines && LogLimited(logged, 24))
+      RGPU_INFO("[renut] clear at line {} took no image: {} {:08X} {}x{} samples {}, rect {},{}-{},{}, flags {:X}, stencil "
+                "used {}, {} holders, writes {} (resolve at {})", line, surface->depth ? "depth" : "colour", surface->guest_va,
+                surface->width, surface->height, u32(surface->samples), clear_rect->left, clear_rect->top, clear_rect->right,
+                clear_rect->bottom, clear_flags, surface->stencil_used, holders.size(), surface->writes,
+                holders.back()->handed_writes);
+  }
   for (HostTexture *d : holders)
     if (d != taker)
-      MaterialiseLocked(*d, false);
+      MaterialiseLocked(*d, false, line);
   if (taker && !TakeImageLocked(*taker, *surface)) {
-    MaterialiseLocked(*taker, false);
+    MaterialiseLocked(*taker, false, line);
   } else if (taker && cover_draw && taker->held && taker->held->texture && surface->texture) {
     // ssasr-nx (2026-11-28, ssasr_handover_pingpong): the target's pixels outside the drawn rect, from the image it gave.
     ++g_pingpong[2];

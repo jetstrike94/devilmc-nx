@@ -99,3 +99,9 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 2026-12-19: the dark opening is the game's own grading, not a fault (dmc4-notes.md 14). Open for the user: `banjo_renut_game_gamma`, the game's
   display curve. Found on the way: the port menu's Brightness row does nothing while that key is off.
 - Next shader cache: merge out/console/run4_final (pipeline_list.bin, deko3d_shaders.bin). The profiler is still on in the card's dmc4.toml.
+- 2026-12-19 00:35-01:25 The display curve on (the user's word) and the image copies taken out: dmc4-notes.md 16. Four emulator runs (cover1 to cover4);
+  in cover4 Mission 1 played to its result screen by hand (the user: no scripts for play, they fail the tutorial's lessons). out/hand.py, out/play.ps1.
+- 01:24 Switch and emulator builds with the keys built in. Shader cache 4: 4,827 variants, every recorded list covered (emu_cover4 and console run 4
+  too). 01:33 the exact package started in the emulator (its own dmc4.toml): clears joined, 0 shader compiles. It needs `renut_prefetch_selftest = false`
+  there (run ship4 ended at the first frame without it: the emulator's limit, the console passes that test) and an `input_script` for live input.
+  to_sd has the new NRO and cache; the card has NOT got them. Next, with the user's word: copy both, console run 5 with the profiler, compare with run 4.
