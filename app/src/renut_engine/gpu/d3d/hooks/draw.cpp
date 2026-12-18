@@ -50,6 +50,11 @@ REXCVAR_DEFINE_INT32(renut_vertices_scratch_mb, 4, "Renut",
                      "refused, as before at 4). A port short of guest physical memory can take 1. 4: as before")
     .range(1, 16)
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+REXCVAR_DEFINE_BOOL(dmc4_renut_tile_local_resolves, true, "DMC4/Renderer",
+                    "A resolve of one tile through a target other than those BeginTiling saw takes its source rect from "
+                    "the tile's origin, as D3D's does. false: from the screen's origin, as before (the second tile's "
+                    "lines are read from the first tile). Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_BOOL(deadpool_up_min_vertex, true, "Banjo/Enhancements",
                     "deadpool-nx (exact for legal indices): DrawIndexedVerticesUP copies the NumVertices vertices from "
                     "MinVertexIndex on (the base vertex -MinVertexIndex), not MinVertexIndex + NumVertices from vertex 0, "
@@ -352,6 +357,31 @@ void D3DDevice_Clear_hook(u32 device, u32 count, u32 rects_va, u32 flags, u32 co
   }
 }
 
+// dmc4-nx (2026-12-18, dmc4_renut_tile_local_resolves): between BeginTiling and EndTiling, D3D's Resolve compares the
+// bound targets with those BeginTiling saw (0x82169718..0x821697A4: +0x31B0 against +0x3090, an unbound one matches).
+// The same: the source rect is in screen coordinates, and the destination's address is written once per tile less the
+// tile's origin (EndTiling's own resolves). Another target: neither, so the rect is in EDRAM coordinates, from the
+// tile's origin. Devil May Cry 4 resolves this way: it binds a view of its own over the target (XGSetSurfaceHeader,
+// EDRAM base 0), then per tile SetPredication(3 << 2i) and Resolve(tile rect less the tile's origin, at the tile's
+// place in the texture) (sub_8246A5A0, 0x8246C99C..0x8246CB0C). Renut's targets hold the whole picture, so the rect
+// gets the tile's origin back: without it the second tile read (and the first one's clear wiped) the first tile's lines.
+static void TileLocalResolveRect(native::Device d, ClearRect &rect) {
+  static const bool on = REXCVAR_GET(dmc4_renut_tile_local_resolves);
+  if (!on || !d || !(d.B(native::off::Flags) & 0x20) || native::TilingBoundSurfaces(d))
+    return;
+  const u32 mask = d.W(native::off::TilePredication);
+  for (u32 i = 0; i < d.W(native::off::TileCount) && i < 15; ++i) {
+    if (mask != 3u << (i * 2))
+      continue;
+    const i32 x = i32(d.W(native::off::TileOrigins + i * 8)), y = i32(d.W(native::off::TileOrigins + i * 8 + 4));
+    rect.x1 += x;
+    rect.x2 += x;
+    rect.y1 += y;
+    rect.y2 += y;
+    return;
+  }
+}
+
 // void D3DDevice_Resolve(D3DDevice*, DWORD Flags, const D3DRECT *pSourceRect,
 //     D3DBaseTexture *pDestTexture, const D3DPOINT *pDestPoint, UINT DestLevel,
 //     UINT DestSliceOrFace, const D3DVECTOR4 *pClearColor, float ClearZ,
@@ -368,6 +398,8 @@ void D3DDevice_Resolve_hook(u32 device, u32 flags, u32 rect_va, u32 dest_texture
     dest_x = i32(u32(p[0]));
     dest_y = i32(u32(p[1]));
   }
+  if (has_rect)
+    TileLocalResolveRect(native::DeviceAt(device), rect);
   Resolve(device, flags, has_rect ? &rect : nullptr, dest_texture, dest_x, dest_y, dest_level,
           dest_slice, color_va, float(clear_z), clear_stencil, parameters);
 }

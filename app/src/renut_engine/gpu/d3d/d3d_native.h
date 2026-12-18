@@ -590,6 +590,8 @@ void UnsetAll(Device device);
 void ResetAllState(Device device);
 // Recomputes Flags bit 0: the draws that follow run in each tile's pass.
 void UpdateTilePredicated(Device device);
+// Whether the bound targets are BeginTiling's, an unbound one matching (dmc4-nx: the Resolve hook asks too).
+bool TilingBoundSurfaces(Device device);
 // True when the bound targets are the ones BeginTiling bound (or none).
 bool TilingBoundSurfaces(Device device);
 // What D3D does with a resource the device stops using: it is busy until the

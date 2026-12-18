@@ -29,3 +29,13 @@ Times are IST. One line per step done, with where its evidence is.
   folder out.
 - 21:39 Media census from headers (tools/dmc4_media_census.py): 160 small WMV3 clips + one VC-1 720p trailer
   (XMedia WMV9 c9e decoder in the image), 215 XMA2 sounds in the XDK's fmt-less RIFF. No FFmpeg here: estimates only.
+
+## 2026-12-18
+
+The session was interrupted overnight; work went on from 13:08, after the 10:00 stop.
+
+- 13:35 First PC build with Renut; attract trailer and title run, with picture faults (docs/dmc4-notes.md, section 10).
+- 13:50 RenderDoc captures of the title work (out/pc_runs/rdc4, rdc5).
+- 13:54 Three settings compared on one build: view sync and bind-time surface headers give the whole scene.
+- 13:59 New Game played to the tutorial fight, 225 s, no crash (out/pc_runs/play2).
+- 14:07 Wrapped surface size found and fixed; build started (out/build_pc4.log).

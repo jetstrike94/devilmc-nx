@@ -3422,9 +3422,9 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
             {
                 if ((execSequence >> (2 * n)) & 1)
                     continue;  // a fetch
-                // dmc4-nx (2026-12-17): the control flow slots after the last exec (padding) can name an address past
-                // the microcode; read only inside it. Devil May Cry 4's 2,199 shaders crashed the build at random
-                // (0xC0000005 here, a read past the shader's buffer into an unmapped page), groups of 137 never.
+                // dmc4-nx (2026-12-17): read only inside the microcode. A safety net: a wrong dump (headers with other
+                // bytes as their code) named addresses past the buffer and crashed the build at a random shader. No
+                // shader of a good dump gets here.
                 if ((execAddress + n + 1) * 12 > shader->size)
                     break;
                 const be<uint32_t>* alu = code + (execAddress + n) * 3;

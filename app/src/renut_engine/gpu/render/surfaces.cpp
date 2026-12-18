@@ -51,7 +51,10 @@ REXCVAR_DEFINE_BOOL(renut_ui_target_keep, true, "Banjo/Renut",
                     "images while its size, format and samples match (Gears-NX: one made a frame in its cutscenes). "
                     "false: made again for a new image, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_BOOL(banjo_renut_all_surface_headers, false, "Banjo/Renut",
+// dmc4-nx (2026-12-18): on. Devil May Cry 4 builds its tiling block's temporary D3DSurface in a heap slot it reuses
+// within the frame; read late, the resolves took another view and whole frames lost the scene. With it, as the key says,
+// banjo_renut_chain_reuse and banjo_deko3d_scanout_handover are off here.
+REXCVAR_DEFINE_BOOL(banjo_renut_all_surface_headers, true, "Banjo/Renut",
                     "From rehatched-nx: the header of every bound surface (not only those on the stack, "
                     "blur_renut_stack_surface_headers) is kept as the game bound it, with each draw, clear and resolve, "
                     "and the render thread reads that (a game that re-points a heap header between EDRAM views drew to "
@@ -1997,8 +2000,17 @@ HostSurface *GetHostSurfaceSlow(u32 surface_va, const d3d::SurfaceDesc *desc) {
       (d3d::SurfaceWidth(desc->Size) > 8192 || d3d::SurfaceHeight(desc->Size) > 8192)) {
     static uint32_t logged = 0;
     if (logged++ < 8)
-      RGPU_WARN("[renut] surface {:08X}: its header reads {}x{}: no target made (blur_renut_surface_size_guard)",
-                surface_va, d3d::SurfaceWidth(desc->Size), d3d::SurfaceHeight(desc->Size));
+    {
+      // dmc4-nx (2026-12-18): and where the header came from: the operation's own captured set, or the live words.
+      d3d::SurfaceDesc captured;
+      const StackHeaderSet *set = g_replay_stack_headers;
+      RGPU_WARN("[renut] surface {:08X}: its header reads {}x{}: no target made (blur_renut_surface_size_guard); {}, the "
+                "operation's set holds {} [{:08X} {:08X}], format {:08X}, info {:08X}, colour info {:08X}",
+                surface_va, d3d::SurfaceWidth(desc->Size), d3d::SurfaceHeight(desc->Size),
+                CapturedSurfaceDescLocked(surface_va, captured) ? "captured" : "read live", set ? set->count : 0u,
+                set && set->count > 0 ? set->va[0] : 0u, set && set->count > 1 ? set->va[1] : 0u, u32(desc->Format),
+                u32(desc->SurfaceInfo), u32(desc->ColorInfo));
+    }
     return nullptr;
   }
   const bool depth = d3d::IsDepthFormat(desc->Format);

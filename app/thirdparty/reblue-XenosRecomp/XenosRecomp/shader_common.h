@@ -38,6 +38,22 @@
 #ifndef RENUT_VERTEX_INPUTS_COLORS
 #define RENUT_VERTEX_INPUTS_COLORS 0
 #endif
+// dmc4-nx (2026-12-18): RENUT_VERTEX_INPUT_BLENDINDICES1 (1 in this port, 0 in the base): BLENDINDICES1 at location 26 in
+// place of COLOR2. MT Framework skins with eight bones a vertex: 52 of Devil May Cry 4's 564 vertex shaders read
+// BLENDWEIGHT0-1 and BLENDINDICES0-1, and none reads COLOR2 (a census of every container). Without a row DXC refused all
+// 52 ("partial explicit stage input location assignment"). In COLOR2's place, not at 29-31: the host binds every row, so
+// no pipeline gets one more attribute. Only for the default set of 23-27.
+#ifndef RENUT_VERTEX_INPUT_BLENDINDICES1
+#define RENUT_VERTEX_INPUT_BLENDINDICES1 1
+#endif
+#if RENUT_VERTEX_INPUT_BLENDINDICES1 && (defined(RENUT_VERTEX_INPUTS_MORPH) || RENUT_VERTEX_INPUTS_COLORS)
+#error "RENUT_VERTEX_INPUT_BLENDINDICES1 is a row of the default set of locations 23-27"
+#endif
+#if RENUT_VERTEX_INPUT_BLENDINDICES1
+#define RENUT_VERTEX_INPUT_26(X) X(BlendIndices, 1, 26)
+#else
+#define RENUT_VERTEX_INPUT_26(X) X(Color, 2, 26)
+#endif
 #if defined(RENUT_VERTEX_INPUTS_MORPH)
 #define RENUT_VERTEX_INPUTS_23_27(X) \
     /* vivapinata-nx (tools/viva_vertex_inputs.py): morph targets. */ \
@@ -60,7 +76,7 @@
     X(BlendWeight,  1, 23) \
     X(BlendWeight,  2, 24) \
     X(BlendWeight,  3, 25) \
-    X(Color,     2, 26) \
+    RENUT_VERTEX_INPUT_26(X) \
     X(Normal,    1, 27)
 #endif
 

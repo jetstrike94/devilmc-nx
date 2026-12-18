@@ -340,11 +340,17 @@ struct SurfaceDesc {
 };
 static_assert(sizeof(SurfaceDesc) == 24);
 
+// dmc4-nx (2026-12-18): a width or height of 0 wraps to all ones; it counts as 1. Devil May Cry 4 clears small textures
+// through a 4x view at half their size (width >> 1, height >> 1: its 256x1 colour table becomes 128x0, a 1x1 texture 0x0).
+// The console's GPU never reads this word (a target has only a pitch), so the clear works there; here the size guard
+// refused the target and the clear was lost. No real target is 16384 wide or 32768 tall.
 inline u32 SurfaceWidth(u32 size) {
-  return ((size >> 18) & 0x3FFF) + 1;
+  const u32 w = (size >> 18) & 0x3FFF;
+  return w == 0x3FFF ? 1 : w + 1;
 }
 inline u32 SurfaceHeight(u32 size) {
-  return ((size >> 3) & 0x7FFF) + 1;
+  const u32 h = (size >> 3) & 0x7FFF;
+  return h == 0x7FFF ? 1 : h + 1;
 }
 // D3DFORMAT low 6 bits of the two depth formats (D24S8, D24FS8).
 inline bool IsDepthFormat(u32 d3d_format) {

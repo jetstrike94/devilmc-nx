@@ -211,4 +211,29 @@ the hooks. The game draws through one dispatcher, sub_8246A5A0 (2,716 instructio
 - **left to the game's code:** 82160800 / 821608E8 (shader constants F) and 8215F130 (blend control, +0x2938) write the
   device fields Renut reads; 82161F28 (hi-Z flush) writes into Renut's ring sink; 8216xxxx header / offset helpers only
   touch guest memory; 82164740 and 8215FC70 branch to hooked functions.
-Not yet seen running: the PC boot is the check.
+Seen running on the PC since 2026-12-18 (section 10).
+
+## 10. The first PC runs and their picture faults (2026-12-18)
+
+The PC port (Renut, Vulkan) boots, plays the attract trailer, reaches the title and menu, and with New Game plays the
+opening scenes and the tutorial fight in the church (out/pc_runs/play2: 225 s, no crash). A scripted run needs the A
+presses that answer the sign-in and storage boxes after START.
+
+| Fault | Cause | Fix |
+|---|---|---|
+| 52 vertex shaders did not compile | 8-bone skinning reads BLENDINDICES1, which had no input location | `RENUT_VERTEX_INPUT_BLENDINDICES1` (shader_common.h): location 26, COLOR2's, which no shader of this game reads |
+| Lines from 384 down dark | the game resolves each tile itself, through a temporary surface at EDRAM base 0 with a tile-local rectangle; D3D adds the tile's origin only when BeginTiling's own targets are bound | `dmc4_renut_tile_local_resolves` (hooks/draw.cpp) adds it |
+| Whole frames without the scene | the same EDRAM is drawn as 8_8_8_8 and read as 2_10_10_10_AS_16 | `asura_renut_view_sync_32bpp` on |
+| The same, less often | that temporary surface sits in a reused heap slot and its header was read when the render thread got to it | `banjo_renut_all_surface_headers` on, with `banjo_renut_chain_reuse` and `banjo_deko3d_scanout_handover` off, as the key asks |
+| A clear a frame dropped (size guard) | small textures are cleared through a 4x view at half size: 256x1 becomes 128x0, and 0 wraps in the header's size word, which the console's GPU does not read | `SurfaceWidth` / `SurfaceHeight` (d3d.h) read the wrap as 1 |
+
+The runs behind rows 2-4 are one build with three settings (out/pc_runs/mA, mB, mC; matrix1.png).
+
+The title's flat grey sky with the menu open: the last colour pass (a matrix, then the 256x1 table) takes the sky past 1.0
+and the menu dims the picture by half. The matrix and the table were read from a capture and are sane; whether the
+picture before them is as bright on the console is checked against the SDK's emulated GPU (`--banjo_renderer=emulated
+--gpu_plugin=xenos`).
+
+RenderDoc: its Vulkan layer has to be named for the game's process (tools/run_pc_rdc.ps1 does), and not for qrenderdoc.
+`rdc_consts.py` prints the float constants of a Renut draw from a wrong place (the set's base is counted twice): read them
+just below the shared constants' offset instead.

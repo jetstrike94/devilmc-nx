@@ -199,7 +199,8 @@ REXCVAR_DEFINE_STRING(banjo_renut_diag_skip_shaders, "", "Banjo/Renut",
                       "out, to find which draw paints something");
 
 // banjo-nx (2026-10-20, from sa2-nx): see DrawStateLocked.
-REXCVAR_DEFINE_BOOL(banjo_renut_chain_reuse, true, "Banjo/Enhancements",
+// dmc4-nx (2026-12-18): off, with banjo_renut_all_surface_headers on (render/surfaces.cpp).
+REXCVAR_DEFINE_BOOL(banjo_renut_chain_reuse, false, "Banjo/Enhancements",
                     "ON again since 2026-10-26 (incremental draw state; in-run A/B target 20 turns it off for a half): "
                     "its checks are one AND each, nothing is copied for a texture miss, and the replayed draws give "
                     "hints. It was off since package 36r: the console's 36q profile (render thread) had DrawStateLocked "
@@ -4426,7 +4427,9 @@ bool BindTargets(const Targets &t, bool depth_writes = true, u32 color_write_mas
 // asura-nx (v1.0.0): one EDRAM view read through another of the 32bpp layouts, carried as the console holds the bits
 // (SyncColorView32bppLocked), at resolves and, below, before draws. Off (the default): halo3-nx's pair at resolves only,
 // as before. Read once.
-REXCVAR_DEFINE_BOOL(asura_renut_view_sync_32bpp, false, "Banjo/Renut",
+// dmc4-nx (2026-12-18): on. The game draws its scene to an 8_8_8_8 view and a 2_10_10_10_AS_16 view of the same EDRAM and
+// resolves through either; without it the resolve read the target nothing had drawn to.
+REXCVAR_DEFINE_BOOL(asura_renut_view_sync_32bpp, true, "Banjo/Renut",
                     "From asura-nx: every pair of 32bpp EDRAM views (8_8_8_8, 2_10_10_10, 2_10_10_10_FLOAT) carried into "
                     "the view read next, at resolves and before draws (halo3-nx's 2_10_10_10_FLOAT -> AS_16 pair only "
                     "when off, as before). A picture fix for UE3's 7e3 views; off until a game checks it. Read at start")
