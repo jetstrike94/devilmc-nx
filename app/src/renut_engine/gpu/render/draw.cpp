@@ -200,8 +200,10 @@ REXCVAR_DEFINE_STRING(banjo_renut_diag_skip_shaders, "", "Banjo/Renut",
                       "out, to find which draw paints something");
 
 // banjo-nx (2026-10-20, from sa2-nx): see DrawStateLocked.
-// dmc4-nx (2026-12-18): off, with banjo_renut_all_surface_headers on (render/surfaces.cpp).
-REXCVAR_DEFINE_BOOL(banjo_renut_chain_reuse, false, "Banjo/Enhancements",
+// dmc4-nx (2026-12-19): on again with banjo_renut_all_surface_headers (it was off from 2026-12-18, which also kept every
+// draw off the fast path: FastDrawLocked needs it). The kept targets are compared with the draw's captured headers
+// (port 458's SurfaceDescWords here; FastDrawLocked asks at every draw that captured some: Dmc4HeadersMovedLocked).
+REXCVAR_DEFINE_BOOL(banjo_renut_chain_reuse, true, "Banjo/Enhancements",
                     "ON again since 2026-10-26 (incremental draw state; in-run A/B target 20 turns it off for a half): "
                     "its checks are one AND each, nothing is copied for a texture miss, and the replayed draws give "
                     "hints. It was off since package 36r: the console's 36q profile (render thread) had DrawStateLocked "
@@ -17048,6 +17050,26 @@ bool TargetHeadersMovedLocked(const u8 *device_state, const Targets &t) {
   return t.depth && moved(device.U32(d3d::kDeviceOffsetDepthStencil), t.depth);
 }
 
+// dmc4-nx (2026-12-19): whether the draw being replayed brought its surfaces' headers with it (every draw with
+// banjo_renut_all_surface_headers).
+inline bool CapturedHeadersNow() { return g_replay_stack_headers && g_replay_stack_headers->count; }
+
+// dmc4-nx (2026-12-19): FastDrawLocked's question of the kept targets. Devil May Cry 4 builds several D3DSurfaces in one
+// heap slot within a frame: the same address, another EDRAM view. With captured headers they are compared at every draw;
+// without, as the base does, when the destination packet changed. Counted: compared, moved, and moved without a change of
+// the destination packet (the draws the base's test alone would have sent to the wrong target).
+uint64_t g_dmc4_headers[3] = {};
+inline bool Dmc4HeadersMovedLocked(const u8 *device_state, const Targets &t, bool dest_changed) {
+  if (!dest_changed && !CapturedHeadersNow())
+    return false;
+  ++g_dmc4_headers[0];
+  if (!TargetHeadersMovedLocked(device_state, t))
+    return false;
+  ++g_dmc4_headers[1];
+  g_dmc4_headers[2] += !dest_changed;
+  return true;
+}
+
 // banjo-nx (2026-10-23, batch 6b, banjo_renut_diag_repeat_census): frames 0, 1 and 2 of every 32
 // (TextureFrameLocked), draw by draw; frames 1 and 2 compare with the frame before (N-1) and frame 2 also with the one
 // before that (N-2: a game that alternates two buffers or targets repeats every other frame). For each draw: its state
@@ -18658,7 +18680,7 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
     ++g_target_words_same;
   }
   const bool targets_changed = target_field || f.surface_epoch != SurfaceEpochLocked() ||
-                               ((fields & kFieldDest) && TargetHeadersMovedLocked(device_state, f.targets)) ||
+                               Dmc4HeadersMovedLocked(device_state, f.targets, (fields & kFieldDest) != 0) ||
                                ((f.targets.depth_dropped || f.targets.depth_kept_smaller) &&
                                 (fields & kFieldViewPackets)) ||
                                (DropUnusedDepthOn() && f.targets.depth && f.targets.color_count &&
@@ -18676,8 +18698,11 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
   if (!device.valid())
     return FastMiss(kFastNoState);
   // pgr4-nx (2026-12-07, A/B 484): under the verify, targets kept by their words against a gather.
-  if (verify && targets_kept_by_words && !targets_changed) [[unlikely]]
-    VerifyPacketTargets(device, f.targets, f.vs, f.ps, "the targets kept by their words (renut_fast_target_words):");
+  // dmc4-nx (2026-12-19): every draw's kept targets, not only those kept by their words.
+  if (verify && !targets_changed) [[unlikely]]
+    VerifyPacketTargets(device, f.targets, f.vs, f.ps,
+                        targets_kept_by_words ? "the targets kept by their words (renut_fast_target_words):"
+                                              : "the draw before's kept");
   // pgr4-nx (2026-12-05, renut_ib_header_prefetch / A/B 248): the index buffer's header in guest memory, which
   // WholeGeometryTry reads (its byte swaps 8 % of that function's console samples) after the shaders, the targets and the
   // texture words: fetched now, while those run.
@@ -18701,7 +18726,9 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
     }
   }
   // The answers that read the targets hold while the surfaces are as they were.
-  const bool pk_targets = pk && pk->surface_epoch == SurfaceEpochLocked();
+  // dmc4-nx (2026-12-19): and the captured headers are the packet's targets' (its key is the device's state only).
+  const bool pk_targets = pk && pk->surface_epoch == SurfaceEpochLocked() &&
+                          !(targets_changed && CapturedHeadersNow() && TargetHeadersMovedLocked(device_state, pk->targets));
 
   // The shaders and the declaration.
   ShaderRecord *vs = f.vs, *device_ps = f.ps;
@@ -21112,6 +21139,13 @@ std::string FastDrawReport() {
     g_fast_why[i] = 0;
   }
   g_fast_draws = g_full_draws = 0;
+  // dmc4-nx (2026-12-19): the kept targets' headers (Dmc4HeadersMovedLocked), and banjo_renut_fast_draw_verify's answers.
+  out += fmt::format(" kept targets' headers compared {} (moved {}, {} of them with the destination packet unchanged),",
+                     g_dmc4_headers[0], g_dmc4_headers[1], g_dmc4_headers[2]);
+  std::fill(std::begin(g_dmc4_headers), std::end(g_dmc4_headers), 0);
+  if (g_packet_verify_checked && !HostPacketsOn())
+    out += fmt::format(" kept targets verified {}, {} differ (since the start),", uint64_t(g_packet_verify_checked),
+                       uint64_t(g_packet_verify_differ));
   if (g_fast_record_drops)  // banjo-nx (2026-10-28)
     out += fmt::format(" records dropped {} (the fast state kept unless it held them),", std::exchange(g_fast_record_drops, 0));
   if (TerrainDiagOn() && g_terrain_diag.draws) {  // banjo-nx (2026-10-28, banjo_renut_diag_terrain)

@@ -107,3 +107,12 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   to_sd has the new NRO and cache; the card has NOT got them. Next, with the user's word: copy both, console run 5 with the profiler, compare with run 4.
 - Later the same night, on the user's word ("Yes, copy them"): the NRO (74,212,768 bytes) and shader cache 4 (19,141,212 bytes) copied to the card and
   read back, byte for byte the same. The card's dmc4.toml was left alone: the GPU profiler is still on in it. Console run 5 is the user's to play.
+- 2026-12-19, console run 5 (the user's, handheld, profiler on): GPU median 15.4 to 12.6 ms against run 4, 59 of 90 windows at 58 fps or more. What is
+  left: 17 of 31 slow windows are the GPU's, most others the render thread's, core 1, which the user saw full. Cause: no draw took the fast path, because
+  `banjo_renut_chain_reuse` had been off since 2026-12-18. On again, with one check more: dmc4-notes.md 17.
+- The user's answers: the Brightness row works; the white flashes are the game's design (leave them); no stutters.
+- Four-core mode: on in the settings, never active (the game was started from the homebrew menu, so it has cores 0 to 2). It needs a forwarder.
+- 02:03-02:23 Emulator run fast1 with the verify keys on, played by hand: no difference found. Shader cache 5: 4,883 variants (19,343,612 bytes), every
+  recorded list covered, console run 5's too. 02:25 to_sd has the new NRO (74,212,768 bytes, sha256 7094ef46d4c4b80b...) and cache 5; the card has NOT
+  got them. Next, with the user's word: copy both, console run 6 with the profiler still on, compare the render thread's ms a frame with run 5.
+- 02:26-02:50 Emulator run ship5: the package as it is, 25 minutes, no error. Neither run reached Mission 1's result screen: look at it in console run 6.

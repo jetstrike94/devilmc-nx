@@ -53,7 +53,8 @@ REXCVAR_DEFINE_BOOL(renut_ui_target_keep, true, "Banjo/Renut",
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 // dmc4-nx (2026-12-18): on. Devil May Cry 4 builds its tiling block's temporary D3DSurface in a heap slot it reuses
 // within the frame; read late, the resolves took another view and whole frames lost the scene. With it, as the key says,
-// banjo_renut_chain_reuse and banjo_deko3d_scanout_handover are off here.
+// banjo_deko3d_scanout_handover is off here; banjo_renut_chain_reuse is on again since 2026-12-19 (it compares the
+// captured headers now: draw.cpp, Dmc4HeadersMovedLocked).
 REXCVAR_DEFINE_BOOL(banjo_renut_all_surface_headers, true, "Banjo/Renut",
                     "From rehatched-nx: the header of every bound surface (not only those on the stack, "
                     "blur_renut_stack_surface_headers) is kept as the game bound it, with each draw, clear and resolve, "

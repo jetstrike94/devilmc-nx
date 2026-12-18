@@ -422,3 +422,49 @@ NOT checked: the time it saves (only the console can say), and the white flashes
 right; no earlier run had pictures of that scene).
 
 Emulator tip: the screenshot feature stops after 1,000 pictures (about 19 minutes). out/winshot.ps1 photographs the emulator's window instead.
+
+## 17. Console run 5, and the fast draw path on again (2026-12-19)
+
+Console run 5 (the user's, handheld, the GPU profiler on, the build of section 16) against run 4 (the build before it). Not the same play: compare the
+shape, not the last digit.
+
+| | run 4 | run 5 |
+|---|---|---|
+| GPU ms a frame, profile blocks: median / 90th percentile / highest | 15.4 / 22.5 / 27.0 | 12.6 / 17.9 / 23.0 |
+| 10 s windows at 58 fps or more | 46 of 78 | 59 of 90 |
+| windows under 58: frame / GPU / render thread, ms | 21.1 / 18.5 / 9.0 | 19.1 / 16.1 / 11.6 |
+| frames over 40 ms | 72 | 77 |
+
+31 windows are still under 58 fps: 17 limited by the GPU (the worst 40 to 42 fps, GPU 22 to 24 ms), most of the other 14 by the render thread (750 to 838
+draws a frame, render thread 17 to 19 ms, 50 to 55 fps). No draw waited for a shader. The user saw core 1 full in the fights and about 70 % on the
+others: core 1 is the render thread's.
+
+The cause: every draw took the long way ("0 fast, 416921 full"). `FastDrawLocked` needs four keys, and `banjo_renut_chain_reuse` was one this port had
+turned off with `banjo_renut_all_surface_headers` on 2026-12-18 (port 174's advice: the kept targets were known by their header's address only, and this game
+puts several surfaces at one address in a frame). Port 458 has since made the reuse read the captured headers.
+
+`banjo_renut_chain_reuse` is on again, with one check more (`Dmc4HeadersMovedLocked`): a draw whose captured headers are not those the kept targets were
+made from looks its targets up again, whether or not the game's destination packet changed.
+
+Checked in the emulator (run fast1, `banjo_renut_fast_draw_verify` and `banjo_renut_chain_reuse_verify` on, played by hand, tutorial on, from the opening
+into the sword lesson): 14,953,668 draws fast, 1 full; 14,478,630 kept targets compared with a fresh look-up since the start, 0 different;
+3,962 times a header moved, never without the destination packet changing too (so the new check is a guard that has not yet been needed). The once-blue
+cutscene is right. Six "pipeline differs, first byte 472 of 472" lines: the known harmless case (the same key, a pipeline object made anew).
+Then the package itself (run ship5, its own dmc4.toml, 25 minutes, played by hand through the gun and jump lessons, then left standing): 23,314,106 draws
+fast, 1 full, no error, every shader in cache 5, the pictures looked at are right.
+NOT checked on the fast path: the High Roller and Buster lessons, the Dante fight and Mission 1's result screen (the gun marks of section 13). The clear
+that fixed those marks (`ApplyEdramWipeBeforeDrawLocked`) is called by both draw paths before they bind, and ran as often as before (65,536 times by
+frame 30,491; 31,802 in cover4).
+NOT known: what it saves on the console. Only a run there can say.
+
+### The four-core mode
+
+`banjo_system_core = 1` is in the settings, but no run has had it: "process cores 0x7, system core -1 ... forwarder NPDM not written: running as
+0100D0B01C4F4000, not the forwarder 0100434307DF0000". Started from the homebrew menu inside another title, the program has cores 0 to 2. It needs its own
+forwarder (0100434307DF0000, or one Sphaira makes of this NRO, which the code knows): the first start writes the permission file, the next has core 3.
+Then the port places its own threads: the render thread stays on core 1, its command-sending half (`banjo_deko3d_command_stage`), the cache-warming helper
+and audio go to core 3; the game's threads stay on 0 to 2. Horizon uses part of core 3. Not measured for this game.
+
+### The user's answers after run 5
+
+The Brightness row works; the white flashes of the Devil Bringer cutscene are the game's own design, leave them; no stutter seen.
