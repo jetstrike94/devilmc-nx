@@ -255,6 +255,12 @@ just below the shared constants' offset instead.
   register while it is 10036 (in progress). NetDll_XNetDnsLookup always gives status 1 (an error), so it is never entered.
 - **Memory while building.** hooks/draw.cpp's and render/draw.cpp's compilers take 2.4 GB or more each: beside a running
   game, one job (out/lowmem_ninja.ps1).
+- **The PC build can generate the code again by itself.** Its ninja file has a rule for it, and after a run of
+  tools/codegen.ps1 outside ninja it held app/generated for out of date: the PC build of 16:38 ran the generator and all
+  of post_codegen again (about 75 minutes), over the tree the first NRO was built from. Nothing was changed in between,
+  so the same code is expected, but the old tree was not kept and the two were not compared; the files are newer, so the
+  next Switch build compiles everything. Before a PC build, ask `ninja -C app/out/pc -n` what it will run. After this one:
+  hook_bypass_check.py, dmc4_hook_args.py and the two calling-convention checks again.
 - **Before anything is published:** the NRO holds build paths (`D:/360ports/...`) and the source snapshot has this PC's user
   folder in some tools (tools/build_switch.bat among them). The package here is for the user's own console.
 
