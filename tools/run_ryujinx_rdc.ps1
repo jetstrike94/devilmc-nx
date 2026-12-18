@@ -5,27 +5,30 @@
 # The same rules as tools/run_ryujinx.ps1: no other Ryujinx running, free commit memory at least -MinCommitGB,
 # only the processes it started are stopped.
 #   powershell -File tools/run_ryujinx_rdc.ps1 -Seconds 420 -Name rdc1 -Toml out/x.toml -Times "330,345"
-param([int]$Seconds = 420, [string]$Name = "rdc", [string]$Toml = "", [string]$Times = "330", [double]$MinCommitGB = 8)
+param([int]$Seconds = 420, [string]$Name = "rdc", [string]$Toml = "", [string]$Times = "330", [double]$MinCommitGB = 8,
+      [string]$Build = "switch-emu", [string]$TriggerFile = "")
 $root = Split-Path -Parent $PSScriptRoot
 # renut-ultimate (2026-11-13): the RenderDoc folder from RENDERDOC_DIR, else banjo-nx's copy.
-$rdcDir = if ($env:RENDERDOC_DIR) { $env:RENDERDOC_DIR } else { "D:\Banjo kazooie port\tools\RenderDoc_1.46_64" }
-$ryu = "D:\New folder\Ryubing-src\ryubing\build\Ryujinx.exe"
-$data = "D:\New folder\ryu-data\katamari"
-$sd = Join-Path $data "sdcard\switch\katamari-nx"
-$nro = Join-Path $sd "katamari-nx.nro"
+$rdcDir = if ($env:RENDERDOC_DIR) { $env:RENDERDOC_DIR } else { "D:\tools\RenderDoc_1.46_64" }
+# dmc4-nx (2026-12-18): this port's emulator, data folder, NRO copy and toml name, as tools/run_ryujinx.ps1 has them;
+# -Build, -MinCommitGB; -TriggerFile: a capture each time that file appears (rdc_trigger.py's RDC_FILE).
+$ryu = "D:\360ports\X360-Games\Ruji\Ryujinx\Ryujinx.exe"
+$data = "D:\360ports\X360-Games\Ruji\ryu-data\dmc4"
+$sd = Join-Path $data "sdcard\switch\dmc4-nx"
+$nro = Join-Path $sd "dmc4-nx.nro"
 $out = Join-Path $root "out\emu_runs\$Name"
 if (Get-Process -Name Ryujinx -ErrorAction SilentlyContinue) { Write-Output "a Ryujinx is running (another port's?): not starting"; exit 2 }
 $os = Get-CimInstance Win32_OperatingSystem
 $freeCommit = $os.FreeVirtualMemory / 1MB
 if ($freeCommit -lt $MinCommitGB) { Write-Output ("free commit memory {0:N1} GB < {1} GB: not starting" -f $freeCommit, $MinCommitGB); exit 3 }
 # ilomilo-nx (2026-11-25; renut-ultimate port 291): the SD's own toml is saved and put back after the run.
-$sdToml = Join-Path $sd "katamari.toml"
-$savedToml = Join-Path $sd "katamari.toml.saved"
+$sdToml = Join-Path $sd "dmc4.toml"
+$savedToml = Join-Path $sd "dmc4.toml.saved"
 if ($Toml) { if (Test-Path $sdToml) { Copy-Item $sdToml $savedToml -Force }; Copy-Item $Toml $sdToml -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
 $logs = Join-Path $sd "logs"
 if (Test-Path $logs) { Remove-Item -Recurse -Force $logs }
-$env:DOTNET_ROOT = "D:\New folder\dotnet10"
+Copy-Item (Join-Path $root "app\out\$Build\renut.nro") $nro -Force
 # An explicit layer through VK_LAYER_PATH: it is enabled by VK_INSTANCE_LAYERS (ENABLE_VULKAN_RENDERDOC_CAPTURE alone only
 # acts on an implicit, registered layer: the first run's trigger found no target).
 $env:VK_LAYER_PATH = $rdcDir
@@ -36,6 +39,7 @@ $p = Start-Process -FilePath $ryu -ArgumentList @("-r", "`"$data`"", "`"$nro`"")
 Remove-Item Env:\VK_LAYER_PATH, Env:\VK_INSTANCE_LAYERS, Env:\ENABLE_VULKAN_RENDERDOC_CAPTURE
 $env:RDC_OUT = $out
 $env:RDC_TIMES = $Times
+$env:RDC_FILE = $TriggerFile
 $q = Start-Process -FilePath (Join-Path $rdcDir "qrenderdoc.exe") -ArgumentList @("--python", "`"$(Join-Path $root 'tools\rdc_trigger.py')`"") `
      -PassThru -WindowStyle Minimized
 Write-Output ("started Ryujinx pid {0} and qrenderdoc pid {1} (free commit {2:N1} GB)" -f $p.Id, $q.Id, $freeCommit)

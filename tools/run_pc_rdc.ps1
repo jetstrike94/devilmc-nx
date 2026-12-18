@@ -5,7 +5,8 @@
 # The window is shown (Renut presents only with a swapchain). Stops only the processes it started (found by path).
 #   powershell -File tools/run_pc_rdc.ps1 -Seconds 60 -Name pc_rdc1 -Times "25" [-Extra "--input_script=..."]
 param([int]$Seconds = 60, [string]$Name = "pc_rdc", [string]$Times = "25", [string]$Extra = "",
-      [string]$Game = "D:/360ports/X360-Games/DMC4/game")
+      [string]$Game = "D:/360ports/X360-Games/DMC4/game",
+      [string]$User = "out/pc_user", [string]$TriggerFile = "")  # TriggerFile: rdc_trigger.py's RDC_FILE
 $root = Split-Path -Parent $PSScriptRoot
 $rdcDir = if ($env:RENDERDOC_DIR) { $env:RENDERDOC_DIR } else { "D:\tools\RenderDoc_1.46_64" }
 $dir = Join-Path $root "app\out\pc"
@@ -16,7 +17,7 @@ $log = Join-Path $out "$Name.log"
 Remove-Item $log -ErrorAction SilentlyContinue
 $args = @("capture", "-d", $dir, "-c", (Join-Path $out "pc"), $exe,
           "--log_file=$log", "--audio_mute=true", "--window_start_minimized=false", "--fullscreen=false",
-          "--game_data_root=$Game", "--user_data_root=$root/out/pc_user", "--renut_gpu_backend=vulkan",
+          "--game_data_root=$Game", "--user_data_root=$root/$User", "--renut_gpu_backend=vulkan",
           "--log_file_writer=false") + @($Extra -split ' ' | Where-Object { $_ })
 $args = @($args | ForEach-Object { if ($_ -match ' ' -and $_ -notmatch '^".*"$') { '"' + $_ + '"' } else { $_ } })
 # dmc4-nx (2026-12-18): RenderDoc's Vulkan layer named for this process only: where RenderDoc was never registered as an
@@ -32,6 +33,7 @@ $p = Start-Process -FilePath (Join-Path $rdcDir "renderdoccmd.exe") -ArgumentLis
 Remove-Item Env:VK_LAYER_PATH, Env:VK_INSTANCE_LAYERS, Env:ENABLE_VULKAN_RENDERDOC_CAPTURE
 $env:RDC_OUT = $out
 $env:RDC_TIMES = $Times
+$env:RDC_FILE = $TriggerFile
 $q = Start-Process -FilePath (Join-Path $rdcDir "qrenderdoc.exe") -ArgumentList @("--python", "`"$(Join-Path $root 'tools\rdc_trigger.py')`"") `
      -PassThru -WindowStyle Minimized
 Write-Output ("started renderdoccmd pid {0} and qrenderdoc pid {1}" -f $p.Id, $q.Id)

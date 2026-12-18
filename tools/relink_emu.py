@@ -15,7 +15,9 @@ arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 SRC = os.path.join(ROOT, 'app', 'out', arg('--from', 'switch'))
 DST = os.path.join(ROOT, 'app', 'out', arg('--to', 'switch-emu'))
 DRY = '-n' in sys.argv
-UNIT = 'guest_memory_switch.cpp'
+# unit -> its key, its object. dmc4-nx (2026-12-18): input_system.cpp too, for input_live_file (a pad driven by hand).
+UNITS = {'guest_memory_switch.cpp': ('-DREX_GM_SELF_HANDLE=1', 'guest_memory_self_handle.o'),
+         'input_system.cpp': ('-DREX_INPUT_LIVE=1', 'input_system_live.o')}
 
 
 def edges(path):
@@ -39,23 +41,24 @@ def run(cmd):
         sys.exit(f'failed ({r.returncode}): {" ".join(cmd)[:300]}\n{r.stdout[-3000:]}{r.stderr[-3000:]}')
 
 
-unit = link = None
+units, link = {}, None
 for outs, rule, ins, var in edges(os.path.join(SRC, 'build.ninja')):
-    if rule.startswith('CXX_COMPILER') and any(i.endswith('/' + UNIT) for i in ins):
-        unit = unit or (outs, ins, var)
+    if rule.startswith('CXX_COMPILER'):
+        for u in UNITS:
+            if any(i.endswith('/' + u) for i in ins): units.setdefault(u, (outs, ins, var))
     if outs[0] == 'renut' and rule.startswith('CXX_EXECUTABLE_LINKER'):
         link = (outs, ins, var)
-assert unit and link, 'the compile or the link statement is not in build.ninja'
+assert len(units) == len(UNITS) and link, 'the compile or the link statement is not in build.ninja'
 cache = open(os.path.join(SRC, 'CMakeCache.txt'), encoding='utf-8').read()
 CXX = re.search(r'^CMAKE_CXX_COMPILER:\w+=(.*)$', cache, re.M).group(1)
 split = lambda s: shlex.split(s.replace('\\', '/'), posix=True)
 os.makedirs(DST, exist_ok=True)
 p = lambda n: os.path.join(DST, n).replace('\\', '/')
-v = unit[2]
 # a define's value keeps its quotes: \" in the ninja file is the shell's escape, so no slash change there
 keep = lambda s: shlex.split(s, posix=True)
-run([CXX] + keep(v.get('DEFINES', '')) + keep(v.get('INCLUDES', '')) + keep(v.get('FLAGS', '')) +
-    ['-DREX_GM_SELF_HANDLE=1', '-c', [i for i in unit[1] if i.endswith(UNIT)][0], '-o', p('guest_memory_self_handle.o')])
+for u, (outs, ins, v) in units.items():
+    run([CXX] + keep(v.get('DEFINES', '')) + keep(v.get('INCLUDES', '')) + keep(v.get('FLAGS', '')) +
+        [UNITS[u][0], '-c', [i for i in ins if i.endswith('/' + u)][0], '-o', p(UNITS[u][1])])
 v = link[2]
 objs = [i for i in link[1] if i.endswith(('.obj', '.o'))]
 flags = split(v.get('LINK_FLAGS', ''))
@@ -64,7 +67,7 @@ flags = [f for f in flags if f not in maps]
 rsp = p('renut.rsp')
 open(rsp, 'w', newline='\n').write('\n'.join(o.replace('\\', '/') for o in objs + split(v.get('LINK_LIBRARIES', ''))))
 # the unit comes before the flags: they hold --whole-archive with the library's own copy, and the first definition wins
-run([CXX] + split(v.get('FLAGS', '')) + [p('guest_memory_self_handle.o')] + flags + split(v.get('LINK_PATH', '')) + ['@' + rsp, '-o', p('renut')])
+run([CXX] + split(v.get('FLAGS', '')) + [p(o) for _, o in UNITS.values()] + flags + split(v.get('LINK_PATH', '')) + ['@' + rsp, '-o', p('renut')])
 DKP = 'C:/devkitPro'
 run([DKP + '/devkitA64/bin/aarch64-none-elf-strip.exe', '--strip-all', '-o', p('renut.stripped.elf'), p('renut')])
 run([DKP + '/tools/bin/elf2nro.exe', p('renut.stripped.elf'), p('renut.nro'), '--nacp=' + os.path.join(SRC, 'renut.nacp').replace('\\', '/'),
@@ -73,4 +76,4 @@ if not DRY:
     names = subprocess.run([DKP + '/devkitA64/bin/aarch64-none-elf-nm.exe', p('renut')], capture_output=True, text=True).stdout
     if 'SelfHandleServerMain' not in names:
         sys.exit('the self-handle unit is not in the linked program')
-    print(f'{len(objs)} objects + the self-handle unit -> {p("renut.nro")} ({os.path.getsize(p("renut.nro")):,} bytes)')
+    print(f'{len(objs)} objects + {len(units)} emulator units -> {p("renut.nro")} ({os.path.getsize(p("renut.nro")):,} bytes)')

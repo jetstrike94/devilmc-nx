@@ -12,8 +12,11 @@ import traceback
 import renderdoc as rd
 
 OUT = os.environ.get("RDC_OUT", ".")
-TIMES = [float(t) for t in os.environ.get("RDC_TIMES", "60").split(",") if t.strip()]
+TIMES = [float(t) for t in os.environ.get("RDC_TIMES", "" if os.environ.get("RDC_FILE") else "60").split(",") if t.strip()]
 FRAMES = int(os.environ.get("RDC_FRAMES", "1"))
+# dmc4-nx (2026-12-18): RDC_FILE: a capture each time this file appears (it is deleted at the trigger), until the program
+# ends: for a run driven by hand, where the moment is not known beforehand. RDC_TIMES may then be empty.
+FILE = os.environ.get("RDC_FILE", "")
 log = open(os.path.join(OUT, "trigger.txt"), "w")
 
 
@@ -48,8 +51,15 @@ try:
         start = time.time()
         pending = sorted(TIMES)
         taken = 0
-        while pending or taken < len(TIMES):
+        while FILE or pending or taken < len(TIMES):
             now = time.time() - start
+            if FILE and os.path.exists(FILE):
+                try:
+                    os.remove(FILE)
+                    say("trigger by file at", round(now, 1), "s")
+                    tc.TriggerCapture(FRAMES)
+                except OSError:
+                    pass
             if pending and now >= pending[0]:
                 say("trigger at", round(now, 1), "s")
                 tc.TriggerCapture(FRAMES)

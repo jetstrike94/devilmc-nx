@@ -72,3 +72,14 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 19:21 Console run 2's log, profile and shader list copied (tools/console_fetch.py, read only).
 - 19:32 The attract movie by FFmpeg, identical over the whole film (04b68d97); shader cache remade with run 2's list.
 - 19:36 Switch NRO built. 20:04 emulator run emu8 (220 s): the movie plays, the game starts, 0 draws waited for a shader, no new error.
+- Console run 3 (handheld, played by the user): the movie in real time, no long shader waits. Two picture faults: blue for a few seconds in the
+  cutscene after the rolling lesson (in play only), squares round the gunshots on the result screen.
+- Blue: the emulator never shows it. The draw vs B984A3246BF22F95 / ps 27515A9AEB7A09D1 (depth test ALWAYS, depth written by the shader) gives the
+  photo's picture when computed with GREATER_EQUAL against the last frame's depth (93 % of the pixels fail). Why the GPU does that is not known.
+  The second such draw (ps 99691AAD3277AF59) is not the one: its depth is all 0 before it. Fix written, NOT BUILT OR TESTED: `dmc4_depth_overwrite`
+  (1 state sent again, 2 old depth cleared under a proven full cover, 3 both = default, 0 off), in both draw paths of render/draw.cpp.
+- Squares: in the emulator too (out/emu_runs/rdchh1, captures 17-19): glass shards, draws from about event 285 to 329 of capture 17 into
+  R10G10B10A2, blend SrcAlpha / InvSrcAlpha, textures: scene copy, R8G8 normals, BC4, BC1. Cause not found yet (next: the shader's alpha, the BC4).
+- The dips are the GPU (handheld, 460.8 MHz): windows under 58 fps average 18.6 ms of GPU and 10.1 ms of render thread; 60 fps needs 16.6.
+  Next: a GPU profile by pass on the console (renut_gpu_profile), with the user's word.
+- The emulator's Config.json is back to docked.

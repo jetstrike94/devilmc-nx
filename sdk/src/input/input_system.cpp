@@ -81,7 +81,7 @@ REXCVAR_DEFINE_INT32(input_script_sticks_axes, 15, "Input",
 REXCVAR_DEFINE_INT32(input_script_sticks_amp, 28000, "Input",
                      "input_script_sticks: the wander's largest deflection (of 32767). 28000 as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-#if !defined(__SWITCH__)
+#if !defined(__SWITCH__) || defined(REX_INPUT_LIVE)  // REX_INPUT_LIVE: the emulator's NRO (tools/relink_emu.py)
 // pgr3-nx (2026-12-14, from pgr4-nx, 2026-12-13; the memory predictor's recordings): a pad driven while the game runs, by another program. The
 // recorder runs at a few frames a second, so no script of seconds reaches a place on the track.
 REXCVAR_DEFINE_STRING(input_live_file, "", "Input",
@@ -594,7 +594,7 @@ void ScriptedSticks(X_INPUT_GAMEPAD& pad) {
   pad.thumb_rx = axes[2];
   pad.thumb_ry = axes[3];
 }
-#if !defined(__SWITCH__)
+#if !defined(__SWITCH__) || defined(REX_INPUT_LIVE)  // REX_INPUT_LIVE: the emulator's NRO (tools/relink_emu.py)
 // input_live_file's last good line (a line caught half written keeps the one before).
 struct LivePad {
   uint32_t buttons = 0;
@@ -625,7 +625,7 @@ LivePad LiveInput() {
 uint16_t ScriptedButtons(const std::vector<ScriptedPress>& script = InputScript(), bool read = false) {
   const double now = ScriptSeconds();
   uint16_t buttons = 0;
-#if !defined(__SWITCH__)
+#if !defined(__SWITCH__) || defined(REX_INPUT_LIVE)  // REX_INPUT_LIVE: the emulator's NRO (tools/relink_emu.py)
   if (&script == &InputScript()) buttons = uint16_t(LiveInput().buttons);
 #endif
   for (const ScriptedPress& press : script) {
@@ -648,7 +648,7 @@ uint16_t ScriptedButtons(const std::vector<ScriptedPress>& script = InputScript(
 bool ScriptedStickPushes(X_INPUT_GAMEPAD& pad, const std::vector<ScriptedPress>& script = InputScript()) {
   const double now = ScriptSeconds();
   bool any = false;
-#if !defined(__SWITCH__)
+#if !defined(__SWITCH__) || defined(REX_INPUT_LIVE)  // REX_INPUT_LIVE: the emulator's NRO (tools/relink_emu.py)
   if (&script == &InputScript()) {
     const LivePad live = LiveInput();
     for (int v : live.axis) any |= v != 0;
