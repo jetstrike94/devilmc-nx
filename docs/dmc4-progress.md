@@ -60,3 +60,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 17:54 Package emulator_tested (the same NRO, with the prebuilt shader cache and renut_threading.toml).
 - 18:00 PC rebuilt with the regenerated code (identical to the NRO's); the four code checks repeated, same results.
 - 18:08 PC play3 (225 s) and the pacing comparison with the old program done.
+- 18:12 Console run 1 (the user's word): no other session active; sys-botbase 2.5 and FTP answer; the Home menu is idle and
+  has no tile for this game. switch_remote.py (it is in base\renut_nx_ultimate_base\tools) makes no folders, and the card has no
+  /switch/dmc4-nx: one put of dmc4.toml was refused (450), nothing on the card changed, no button pressed. Waiting on
+  the user for the folder and for the first start. to_sd\switch\dmc4-nx on the PC is ready to copy (game files hard-linked).
