@@ -156,6 +156,7 @@ enum Op : uint16_t {
   kD3InvalidateZcull,  // port 426 (Theft4-NX U32): the depth restore's Zcull drop (its U31 crashed calling plume on the proxy)
   kD3BindComputeImage,  // ssasr-nx (2026-12-01, the compute scan-out): plume::Deko3DBindComputeImage
   kD3BlitScaled,  // pgr4-nx (2026-12-11): plume::Deko3DBlitScaled (the upscale's 2D-engine blit, filter 4)
+  kD3ResendDepthState,  // dmc4-nx (dmc4_depth_overwrite)
   kD3ResolveLayer,  // pgr4-nx (2026-12-11): plume::Deko3DResolveLayer (a multisampled resolve into a cube face)
   kOpCount
 };
@@ -247,7 +248,7 @@ constexpr const char *kOpNames[kOpCount] = {
     "D3SharedLines", "D3BindFragTextures", "D3BindMemExport", "D3BindFetchData", "D3FlushL2", "D3DiscardNextDraw",
     "D3SampleMask", "D3NextPrimitive", "D3BufferWait", "D3ReportCounter", "D3ImageTrack", "D3VerifyShared",
     "StageCall", "D3PushUniformRaw", "D3InvalidateZcull", "D3BindComputeImage", "D3BlitScaled",
-    "D3ResolveLayer"};
+    "D3ResendDepthState", "D3ResolveLayer"};
 static_assert(sizeof(kOpNames) / sizeof(kOpNames[0]) == kOpCount);
 std::string OpCensusReport() {
   if (!OpCensusOn())
@@ -747,6 +748,7 @@ void Play(plume::RenderCommandList *cmd, const uint8_t *p, const uint8_t *end) {
     case kD3FlushL2: plume::Deko3DFlushL2(cmd); break;
     case kD3DiscardNextDraw: plume::Deko3DDiscardNextDraw(cmd); break;
     case kD3InvalidateZcull: plume::Deko3DInvalidateZcull(cmd); break;  // port 426
+    case kD3ResendDepthState: plume::Deko3DResendDepthState(cmd); break;  // dmc4-nx
     case kD3BlitScaled: {  // pgr4-nx (2026-12-11)
       const BlitHead &b = At<BlitHead>(p);
       plume::Deko3DBlitScaled(cmd, b.dst, b.src, b.src_w, b.src_h, b.dst_w, b.dst_h, b.linear != 0);
@@ -1336,6 +1338,7 @@ void BindMemExport(const plume::RenderBuffer *buffer) { g_recorder.D3Ptr(kD3Bind
 void FlushL2() { g_recorder.D3Bare(kD3FlushL2); }
 void DiscardNextDraw() { g_recorder.D3Bare(kD3DiscardNextDraw); }
 void InvalidateZcull() { g_recorder.D3Bare(kD3InvalidateZcull); }  // port 426
+void ResendDepthState() { g_recorder.D3Bare(kD3ResendDepthState); }  // dmc4-nx
 void BlitScaled(const plume::RenderTexture *dst, const plume::RenderTexture *src, uint32_t src_w, uint32_t src_h,
                 uint32_t dst_w, uint32_t dst_h, bool linear) {  // pgr4-nx (2026-12-11)
   g_recorder.D3Blit(BlitHead{dst, src, src_w, src_h, dst_w, dst_h, linear ? 1u : 0u, 0u});

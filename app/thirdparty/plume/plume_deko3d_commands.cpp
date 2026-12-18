@@ -2232,6 +2232,25 @@ namespace plume {
         dkCmdBufBarrier(cl->cmd, DkBarrier_None, DkInvalidateFlags_Zcull);
     }
 
+    // dmc4-nx (2026-12-18, dmc4_depth_overwrite; plume_deko3d.h).
+    void Deko3DResendDepthState(RenderCommandList *commandList) {
+        Deko3DCommandList *cl = static_cast<Deko3DCommandList *>(commandList);
+        if (!cl || !cl->graphicsPipeline || !cl->graphicsPipeline->valid)
+            return;
+        const DkDepthStencilState &own = cl->graphicsPipeline->depthStencil;
+        if (!own.depthTestEnable)
+            return;
+        DkDepthStencilState other = own;
+        other.depthTestEnable = false;
+        dkCmdBufBindDepthStencilState(cl->cmd, &other);
+        other.depthTestEnable = true;
+        other.depthWriteEnable = !own.depthWriteEnable;
+        other.depthCompareOp = own.depthCompareOp == DkCompareOp_Never ? DkCompareOp_Always : DkCompareOp_Never;
+        dkCmdBufBindDepthStencilState(cl->cmd, &other);
+        dkCmdBufBindDepthStencilState(cl->cmd, &own);
+        Deko3DInvalidateZcull(commandList);
+    }
+
     void Deko3DCommandList::deferBoundDepth() {
         if (!depthDirty)
             return;

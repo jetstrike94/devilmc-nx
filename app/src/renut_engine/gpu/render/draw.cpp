@@ -4460,6 +4460,7 @@ inline bool S4ep2ViewSync32FloatOn() {
 // carry). (The port also skips it for a list of its own full-screen overwrite shaders, asura_sync_view_skip_overwrite:
 // left out.)
 void SyncColorViewLocked(HostSurface *surface);
+void ApplyEdramWipeBeforeDrawLocked(HostSurface *surface);  // dmc4-nx
 void SyncColorViewBeforeDrawLocked(const Targets &t, u32 color_mask) {
   if (!t.color_count || !color_mask)
     return;
@@ -4467,6 +4468,8 @@ void SyncColorViewBeforeDrawLocked(const Targets &t, u32 color_mask) {
     HostSurface *target = t.colors[i];
     if (!target || target->depth || !((color_mask >> (4 * i)) & 0xF))
       continue;
+    if (target->edram_wiped) [[unlikely]]
+      ApplyEdramWipeBeforeDrawLocked(target);  // dmc4-nx (dmc4_edram_wipe_before_draw)
     if (g_blur_color_write_last <= target->write_seq)
       continue;
     SyncColorViewLocked(target);
@@ -18359,6 +18362,73 @@ bool ProfileMarkKeptOn_slow_() {
   return ::banjo::renut_gpu::DrawSwitchFill(::banjo::renut_gpu::kDsProfileMarkKept,
                                             on && banjo::renut_gpu::g_ab_off_plain != 571);
 }
+// dmc4-nx (2026-12-18, dmc4_depth_overwrite): on the console a full-screen draw that overwrites depth (test ALWAYS, the depth
+// from its pixel shader: ps 27515A9AEB7A09D1) kept only the pixels GREATER_EQUAL the old depth: the blue cutscene after the
+// rolling lesson. The cause in the GPU is not known; neither step changes a picture that was right.
+REXCVAR_DEFINE_INT32(dmc4_depth_overwrite, 3, "DMC4/Renderer",
+                     "deko3d, draws that write depth with the test ALWAYS: 1 the depth state sent again before the draw, 2 "
+                     "the old depth cleared to 0 where the draw provably writes every pixel, 3 both, 0 as before. Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+void DepthOverwriteBeforeDrawLocked(plume::RenderCommandList *cmd, const GuestDevice &device, const DrawCall &call,
+                                    const ShaderRecord &vs, const ShaderRecord *ps,
+                                    const VertexDeclarationRecord *declaration, const u32 *shader_strides,
+                                    const Targets &t, const ViewportState &vp) {
+#if defined(PLUME_DEKO3D)
+  const d3d::ControlPacket &cp = device.dev().m_ControlPacket;
+  const u32 dc = u32(cp.DepthControl);
+  if ((dc & 0x76u) != 0x76u || !t.depth || !IsDeko3DSw()) [[likely]]
+    return;
+  static const int32_t mode = REXCVAR_GET(dmc4_depth_overwrite);
+  if (mode & 1)
+    banjo::renut_gpu::record::ResendDepthState(cmd);
+  if (!(mode & 2))
+    return;
+  // Every pixel of 'r' written: three corners at exactly -1 and 1, z inside the clip range, nothing that drops a pixel.
+  const u32 cc = u32(cp.ColorControl);
+  if (vs.hash != 0xB984A3246BF22F95ull || call.primitive != kRectangleList || call.indexed || call.count != 3 ||
+      call.tessellation || !declaration || t.depth->samples != plume::RenderSampleCount::COUNT_1 || !ps || !ps->entry ||
+      (ps->entry->shaderFlags & kShaderFlagPixelKill) || ((cc & 8u) && (cc & 7u) != 7u) || (cc & 16u) ||
+      (u32(cp.ClipControl) & 0x3Fu) || ((dc & 1u) && (((dc >> 8) & 7u) != 7u || (dc & 0x80u))) || vp.screen_space ||
+      vp.depth_remap[0] != 0.0f || !(vp.viewport.width > 0.0f) || !(vp.viewport.height > 0.0f))
+    return;
+  const HostVertexElement *pos = nullptr;
+  for (const HostVertexElement &e : declaration->layout.streams[0].elements)
+    if (e.usage == 0 && e.usage_index == 0)
+      pos = &e;
+  if (!pos || pos->guest_offset != 0 || (pos->type.format != 57 && pos->type.format != 38) || pos->type.swizzle[0] != 0 ||
+      pos->type.swizzle[1] != 1 || pos->type.swizzle[2] != 2)
+    return;
+  const u32 words = pos->type.format == 38 ? 4 : 3;
+  const StreamSource src = GetStreamSource(device, call, vs, shader_strides, 0);
+  if (!src.data || src.held || src.endian != 2 || src.stride < words * 4 || call.start_vertex + 3 > src.vertex_count)
+    return;
+  bool corner[2][2] = {};
+  for (u32 i = 0; i < 3; ++i) {
+    float p[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    for (u32 k = 0; k < words; ++k) {
+      const u8 *b = src.data + size_t(call.start_vertex + i) * src.stride + k * 4;
+      p[k] = std::bit_cast<float>((u32(b[0]) << 24) | (u32(b[1]) << 16) | (u32(b[2]) << 8) | b[3]);
+    }
+    if ((p[0] != -1.0f && p[0] != 1.0f) || (p[1] != -1.0f && p[1] != 1.0f) || !(p[2] >= 0.0f && p[2] <= 1.0f) ||
+        p[3] != 1.0f || corner[p[0] > 0.0f][p[1] > 0.0f])
+      return;
+    corner[p[0] > 0.0f][p[1] > 0.0f] = true;
+  }
+  const plume::RenderRect r(
+      std::max(int32_t(std::ceil(vp.viewport.x - 0.5f)), vp.scissor.left),
+      std::max(int32_t(std::ceil(vp.viewport.y - 0.5f)), vp.scissor.top),
+      std::min(int32_t(std::ceil(vp.viewport.x + vp.viewport.width - 0.5f)), vp.scissor.right),
+      std::min(int32_t(std::ceil(vp.viewport.y + vp.viewport.height - 0.5f)), vp.scissor.bottom));
+  if (r.right <= r.left || r.bottom <= r.top)
+    return;
+  cmd->clearDepthStencil(true, false, 0.0f, 0u, &r, 1);
+  static u32 logged = 0;
+  if (LogLimited(logged, 4))
+    RGPU_INFO("[renut] dmc4_depth_overwrite: ps {:016X}: depth cleared in {},{}-{},{} of {}x{}", ps->hash, r.left, r.top,
+              r.right, r.bottom, t.width, t.height);
+#endif
+}
+
 int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
   ::renut::gpu::census::Scope census_scope(::renut::gpu::census::kFastDraw);  // blur-nx (2026-11-17)
   // pgr4-nx (2026-12-08): the census switch read once (a call and a guard at ~40 places a draw before), and its arrays
@@ -20240,6 +20310,7 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
   if (vs_texture_fetch)
     VertexTextureBarrierLocked();  // port 161 (banjo_deko3d_vertex_texture_barrier)
   SetSampleMaskLocked(cmd, device, targets);  // port 166 (banjo_deko3d_sample_mask)
+  DepthOverwriteBeforeDrawLocked(cmd, device, call, *vs, ps, declaration, shader_strides, targets, f.viewport);  // dmc4-nx
   if (geometry.indexed) {
     // banjo-nx (2026-10-27, render thread night, A/B 38): a whole index copy is a piece of a pool chunk: the chunk bound at
     // its start and the copy's place given as the first index, so the draws of every copy in one chunk keep one binding
@@ -25529,6 +25600,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   if (vs->entry && vs->entry->textureFetchMask)
     VertexTextureBarrierLocked();  // port 161 (banjo_deko3d_vertex_texture_barrier)
   SetSampleMaskLocked(cmd, device, targets);  // port 166 (banjo_deko3d_sample_mask)
+  DepthOverwriteBeforeDrawLocked(cmd, device, call, *vs, ps, declaration, shader_strides, targets, viewport);  // dmc4-nx
   // sasrt-nx (2026-11-08, sasrt_gpu_exp_export_twice): a memexport draw drawn twice (the second writes the same bytes).
   const bool export_twice = g_ds_keys.export_twice;
   for (int pass = 0; pass < (export_count && export_twice ? 2 : 1); ++pass) {
@@ -27353,6 +27425,7 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
       ColorEdramWipedLocked(c, rect, found);
       for (HostSurface *wiped : found) {
         wiped->edram_wiped = true;
+        wiped->edram_wiped_kind = int8_t(Edram32Kind(c));  // dmc4-nx
         wiped->blur_wiped_seq = g_surface_write_seq;  // blur-nx (2026-11-10, port 76; its key 218)
         wiped->edram_wiped_generation = wiped->generation;
         wiped->edram_wiped_writes = wiped->writes;
@@ -29727,6 +29800,49 @@ void SyncColorView32bppLocked(HostSurface *surface) {
   g_bound.pipeline = nullptr;
   g_bound.layout = false;
   g_bound.viewport_set = false, ++g_bound.viewport_serial;
+}
+
+// dmc4-nx (2026-12-18): vivapinata-nx's EDRAM wipe (a clear through another sample layout, ClearTargets) for a draw, not only
+// for a resolve. The game clears its 1280x720 frame through a 640x360 4x view (a quarter of the pixels) to alpha 1 and blends
+// the cutscene's last picture over it, the glass the result screen's shots break: without the clear its alpha was 0, and only
+// the 64x64 squares the shots write alpha in were seen.
+REXCVAR_DEFINE_BOOL(dmc4_edram_wipe_before_draw, true, "DMC4/Renderer",
+                    "A colour target whose EDRAM was cleared whole through another layout (vivapinata_edram_clear_overlap) "
+                    "takes that clear before the next draw into it, when no view of that EDRAM was written since. "
+                    "false: only before a resolve of it, as the base. Read at start")
+    .lifecycle(::rex::cvar::Lifecycle::kInitOnly);
+void ApplyEdramWipeBeforeDrawLocked(HostSurface *surface) {
+  static const bool on = REXCVAR_GET(dmc4_edram_wipe_before_draw);
+  if (!on || !surface->texture)
+    return;
+  const bool still = surface->edram_wiped_generation == surface->generation &&
+                     surface->edram_wiped_writes == surface->writes &&
+                     !OverlapWrittenSinceLocked(surface, surface->blur_wiped_seq);
+  surface->edram_wiped = false;
+  if (!still)
+    return;
+  float color[4];
+  std::memcpy(color, surface->edram_wiped_color, sizeof(color));
+  const int to = Edram32Kind(surface), from = surface->edram_wiped_kind;
+  if (color[0] != 0.0f || color[1] != 0.0f || color[2] != 0.0f || color[3] != 0.0f) {
+    if (to < 0 || from < 0)
+      return;  // the word's meaning in this layout is not known
+    if (to != from)
+      UnpackEdram32(to, PackEdram32(from, surface->edram_wiped_color), color);
+  }
+  Targets wiped;
+  wiped.colors[wiped.color_count++] = surface;
+  wiped.width = surface->width;
+  wiped.height = surface->height;
+  wiped.scale = surface->scale;
+  ClearTargets(wiped, 1, plume::RenderRect(0, 0, int32_t(surface->width), int32_t(surface->height)), color, 0.0f, 0);
+  g_bound.framebuffer = nullptr;
+  static uint64_t total = 0;
+  if (std::has_single_bit(++total))
+    RGPU_INFO("[renut] dmc4_edram_wipe_before_draw: {}x{} (EDRAM format {}) takes the clear ({:.3f} {:.3f} {:.3f} {:.3f}) "
+              "made through another layout; {} so far, frame {}", surface->width, surface->height,
+              (u32(surface->color_info_word) >> 16) & 0xF, color[0], color[1], color[2], color[3], total,
+              TextureFrameLocked());
 }
 
 // halo3-nx's pair as before, or asura-nx's every 32bpp pair (asura_renut_view_sync_32bpp, off).

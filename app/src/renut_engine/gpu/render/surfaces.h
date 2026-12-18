@@ -189,6 +189,7 @@ struct HostSurface {
   bool edram_wiped = false;
   uint64_t edram_wiped_generation = 0, edram_wiped_writes = 0;
   float edram_wiped_color[4] = {};
+  int8_t edram_wiped_kind = -1;  // dmc4-nx: the clearing target's Edram32Kind (dmc4_edram_wipe_before_draw)
   // blur-nx (2026-11-10, port 76; its key 218: blur_renut_wipe_overwritten): g_surface_write_seq at the wipe.
   uint64_t blur_wiped_seq = 0;
   // blur-nx (2026-11-11, port 76; its key 220: blur_renut_edram_inherit): g_blur_color_write_last when this target last

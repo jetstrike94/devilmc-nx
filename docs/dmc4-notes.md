@@ -325,3 +325,24 @@ one through its helpers: **18 are self-contained** (maths, memcpy, memmove, a bl
 guest code and 100 name tables at their own game's addresses, which have to become this game's first; 41 are in the base's
 header already or have no code in the library (memset, memcpy 8227EE00). The XAudio reverb (8216DDB8) is one of the 100.
 None is in yet: they go in after the first start on the Switch build, each under the guard (natives/README.md, step 5).
+
+## 13. The two picture faults of console run 3 (2026-12-18)
+
+- **Blue in the cutscene after the rolling lesson (in play only).** The draw vs B984A3246BF22F95 / ps 27515A9AEB7A09D1 (depth
+  test ALWAYS, depth written by the shader) gives the photo's picture when computed with GREATER_EQUAL against the old depth:
+  93 % of its pixels fail. Why the console's GPU tests it that way is not known, and Ryujinx never shows it.
+  `dmc4_depth_overwrite` (render/draw.cpp; 3 = both, the default): 1 sends the depth state again before such a draw, 2 clears
+  the old depth to 0 where the draw is proven to cover it whole, 0 is off. The emulator can only show that nothing else
+  changed; **the console has to confirm it.**
+- **Squares round the gunshots on the result screen.** The last scene is a glass over the result picture, opaque, with holes.
+  Its layer (1280x720, the 8:8:8:8 words) takes the scene with the destination's alpha kept, and the shots write alpha in
+  64x64 squares. The game sets that alpha to 1 by clearing the same EDRAM through another layout, 640x360 (the quarter-size
+  clear). The base noted such a clear (`vivapinata_edram_clear_overlap`) and gave it to a resolve only, so a draw found
+  alpha 0 and only the squares were seen. `dmc4_edram_wipe_before_draw` (on) gives it to the next draw into that target,
+  in the target's own format, when no other view of the EDRAM was written since. It is what the console does, so it is on.
+- **Emulator run fix1 (986 s from boot to the result screen):** both at work in the log, no new error, the glass whole with round
+  holes, then shattering; no fault seen in the rest of the run's pictures. The wipe acts about once a frame.
+- **A trap:** a screenshot of the game's own (nfsmw_captura) saved within 0.05 s of a RenderDoc capture's end can be black or lose its
+  background. Runs rdchh1 and fix1 both have them; the captures themselves are right.
+- **Shader cache 3:** lists emu5, emu6, emu_fix1, console2 and console3 over the console's own cache: 4,485 variants, 17.5 MB, 0
+  failed, 0 missing for console run 3. The cache played in run 3 lacked 255 of that run's 1,033.

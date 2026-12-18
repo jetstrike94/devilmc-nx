@@ -1169,6 +1169,9 @@ namespace plume {
     // restore): Zcull follows the rasterised depth, which such a draw replaces, and deko3d leaves it to the application
     // (as for copies, invalidateZcullAfterCopy). Nothing with zcull off.
     void Deko3DInvalidateZcull(RenderCommandList *commandList);
+    // dmc4-nx (2026-12-18, dmc4_depth_overwrite): the bound pipeline's depth state sent again through other values (the test
+    // off, then NEVER, then the pipeline's own), so the queue's shadow filter can drop none of it, and the Zcull data dropped.
+    void Deko3DResendDepthState(RenderCommandList *commandList);
     // banjo-nx: the vertex fetch data of the next draws (storage binding 15 of the graphics stages): size bytes from
     // address, which the shaders index from 0 (shader_common.h, g_DkAddressWindow).
     bool Deko3DBindFetchData(RenderCommandList *commandList, uint64_t address, uint32_t size);

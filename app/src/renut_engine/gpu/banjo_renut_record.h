@@ -161,6 +161,7 @@ void BindMemExport(const plume::RenderBuffer *buffer);
 void FlushL2();
 void DiscardNextDraw();
 void InvalidateZcull();  // port 426
+void ResendDepthState();  // dmc4-nx (dmc4_depth_overwrite)
 void BlitScaled(const plume::RenderTexture *dst, const plume::RenderTexture *src, uint32_t src_w, uint32_t src_h,
                 uint32_t dst_w, uint32_t dst_h, bool linear);  // pgr4-nx (2026-12-11)
 void ResolveLayer(const plume::RenderTexture *dst, uint32_t layer, const plume::RenderTexture *src);  // pgr4-nx
@@ -325,6 +326,12 @@ inline void InvalidateZcull(plume::RenderCommandList *cmd) {
     detail::InvalidateZcull();
   else
     plume::Deko3DInvalidateZcull(cmd);
+}
+inline void ResendDepthState(plume::RenderCommandList *cmd) {  // dmc4-nx (dmc4_depth_overwrite)
+  if (cmd == g_proxy)
+    detail::ResendDepthState();
+  else
+    plume::Deko3DResendDepthState(cmd);
 }
 inline void SetSampleMask(plume::RenderCommandList *cmd, uint32_t mask) {
   if (cmd == g_proxy)

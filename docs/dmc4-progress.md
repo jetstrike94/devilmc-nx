@@ -83,3 +83,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - The dips are the GPU (handheld, 460.8 MHz): windows under 58 fps average 18.6 ms of GPU and 10.1 ms of render thread; 60 fps needs 16.6.
   Next: a GPU profile by pass on the console (renut_gpu_profile), with the user's word.
 - The emulator's Config.json is back to docked.
+- Squares: cause found (a clear through another EDRAM layout that a draw did not see) and fixed: `dmc4_edram_wipe_before_draw`. dmc4-notes.md 13.
+- 23:07 Switch and emulator builds with both fixes. 23:08-23:24 emulator run fix1, boot to the result screen: squares gone, no blue, no new error.
+- 23:27 Shader cache 3 from every run's list (255 variants that console run 3 compiled in play are in it). to_sd has the new NRO and cache; the
+  card has NOT got them. Next, with the user's word: copy both, console run 4 (the blue cutscene, a GPU profile by pass).
