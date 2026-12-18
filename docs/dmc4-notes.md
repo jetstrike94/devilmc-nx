@@ -251,7 +251,8 @@ just below the shared constants' offset instead.
 ## 12. Hand-written natives the library offers (2026-12-18)
 
 `natives_find.py out/renut_image.bin --xdk 6274`: 452 functions, 356 of them sure (the same instructions), 96 to check by
-hand; nearly all XAudio and the C runtime, from PGR4 (XDK 6132) and PGR3. Of the 356: 211 hold no address of their own game,
-27 name tables only, 118 call guest code at addresses that have to become this game's. Among them the XAudio reverb
-(8216DDB8), the sample-source loops (8219A3B0-8219EA80), memcpy / memset and the maths. None is in yet: they go in as one
-batch after the first start on the Switch build, each under the guard (natives/README.md, step 5).
+hand; nearly all XAudio and the C runtime, from PGR4 (XDK 6132) and PGR3. `tools/dmc4_library_natives.py` follows each sure
+one through its helpers: **18 are self-contained** (maths, memcpy, memmove, a block copy, six of the LZX decoder's); 197 call
+guest code and 100 name tables at their own game's addresses, which have to become this game's first; 41 are in the base's
+header already or have no code in the library (memset, memcpy 8227EE00). The XAudio reverb (8216DDB8) is one of the 100.
+None is in yet: they go in after the first start on the Switch build, each under the guard (natives/README.md, step 5).
