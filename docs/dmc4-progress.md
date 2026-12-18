@@ -89,3 +89,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   card has NOT got them. Next, with the user's word: copy both, console run 4 (the blue cutscene, a GPU profile by pass).
 - 23:36 (the user's word) The new NRO and shader cache 3b (4,495 variants: cache 3 and what the card's own had gained) put on the card and read
   back identical. The card's files from before are in out/console/run3b_final. dmc4.toml there is as it was: no GPU profile yet.
+- CPU or GPU (tools/bottleneck_split.py, console run 3, 1020 / 460.8 MHz, 126 windows of 10 s): 66 windows under 58 fps; in 48 the GPU fills the
+  frame (19.6 of 20.1 ms; render thread 10.4, the game thread's own time 9.1). CPU total 167 % of 300 % there. The CPU is behind the HITCHES: of 105
+  listed frames over 40 ms, 64 wait on the render thread and 34 on the game thread, 6 on the GPU; 22 draws waited 5.0 s in all for a shader to
+  compile (cache 3b has them). One scene has both at the limit (20:29: render thread 16-17.6 ms, GPU 16-17 ms, 640-720 draws a frame).
+- The card's dmc4.toml has the GPU profiler on (renut_gpu_profile 10, counters, by shader) for console run 4; tried in the emulator first (gpuprof).
