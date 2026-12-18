@@ -66,3 +66,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   the user for the folder and for the first start. to_sd\switch\dmc4-nx on the PC is ready to copy (game files hard-linked).
 - 18:36 The user copied to_sd to the card. tools/console_verify.py: 2,120 of 2,120 sizes right; NRO, shader cache, dmc4.toml and
   default.xex read back identical. tools/console_watch.py waits for the user's first start (it presses nothing).
+- 18:37 Console run 1 (the user's start): boots with no crash, then the attract movie's picture freezes (the guest decoder at 98-99 % of a
+  core makes about 2/3 of real time). Closed there by the user at 18:40. Logs and shots in out/console/run1.
+- 18:46 Reproduced on the PC with the decoder thread slowed to 0.67; START leaves the film to the title (dmc4-notes.md 8.2).

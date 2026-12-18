@@ -201,6 +201,19 @@ out/dmc4_media_census.txt). So the movies decode in recompiled guest code on eve
 the guest decoder's CPU time (Culdcept's took ~97 % of a console core for 720p; DMC4's 160 clips are 256x144 and cost
 little; the one 720p trailer is attract-mode only). A host decoder needs these classes mapped first: next work.
 
+### 8.2 The attract movie on the console (run 1, 2026-12-18): too slow, its picture freezes
+
+- Console run 1 (handheld, CPU 1020 MHz) started, played the logos, then `adv_for.wmv`. The picture stood still from about 15 s into
+  the film; the game went on at 60 fps. It was closed there: nothing past the film has been seen on the console.
+- The decoder thread (XT@821A8F78) took 98-99 % of one core all the time. After 108 s the sound was at about 103 s of the film and
+  the picture's reads at about 74 s: about two thirds of the needed speed. The player never shows a frame that is late, and
+  the decoder never catches up.
+- Reproduced on the PC (tools/pc_slow_thread.py, the thread held to 0.67 of its free use): frozen from 15 s to 70 s, in the same
+  scene. Free, the film plays. START leaves the film in both runs, to the title. The console log does not record presses.
+- The 160 other clips are 256x144 (a 25th of the pixels): not expected to be slow, not measured on the console.
+- The fix to make: FFmpeg's VC-1 decoder (its sources are in sdk/thirdparty/FFmpeg; `ff_vc1_decoder` is to be switched on) hooked at
+  this game's movie classes, which are not mapped yet (8.1). Exact pictures are the aim: compare with the game's decoder.
+
 ## 9. Direct3D functions the base leaves unhooked and this game calls (2026-12-18)
 
 The base's unhooked list is Katamari's. Every function in 8215A000-82188000 that code outside calls was listed against
