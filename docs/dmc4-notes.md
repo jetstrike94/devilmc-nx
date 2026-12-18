@@ -231,9 +231,27 @@ The runs behind rows 2-4 are one build with three settings (out/pc_runs/mA, mB, 
 
 The title's flat grey sky with the menu open: the last colour pass (a matrix, then the 256x1 table) takes the sky past 1.0
 and the menu dims the picture by half. The matrix and the table were read from a capture and are sane; whether the
-picture before them is as bright on the console is checked against the SDK's emulated GPU (`--banjo_renderer=emulated
---gpu_plugin=xenos`).
+picture before them is as bright on the console was checked against the SDK's emulated GPU (`--banjo_renderer=emulated
+--gpu_plugin=xenos`; `--gpu_plugin=xenos` alone still draws with Renut): the two title pictures match (own2 against ref1),
+so the bright sky is the game's. Only the title was compared, not gameplay.
 
 RenderDoc: its Vulkan layer has to be named for the game's process (tools/run_pc_rdc.ps1 does), and not for qrenderdoc.
 `rdc_consts.py` prints the float constants of a Renut draw from a wrong place (the set's base is counted twice): read them
 just below the shared constants' offset instead.
+
+## 11. The Switch build (2026-12-18)
+
+- **Shaders.** All 2,070 compile for deko3d (tools/switch_shaders.ps1; 564 vertex, 1,506 pixel, 0 failed).
+- **No libopus on this PC.** `C:\devkitPro\portlibs\switch` does not exist here. The folder is configured with
+  `-DREX_SWITCH_OPUS=OFF`: nothing this port ships is Opus. Opus re-encodes of the sounds (docs/media-compression.md) need
+  devkitPro's `switch-libopus`, and H.265 clips its FFmpeg: downloads, so the user's decision.
+- **The hooks in the generated code.** direct_calls.py (post_codegen) sends calls past functions no source hooks: a hook added
+  afterwards is bypassed until post_codegen runs again in full. tools/hook_bypass_check.py after every change of the hooks.
+
+## 12. Hand-written natives the library offers (2026-12-18)
+
+`natives_find.py out/renut_image.bin --xdk 6274`: 452 functions, 356 of them sure (the same instructions), 96 to check by
+hand; nearly all XAudio and the C runtime, from PGR4 (XDK 6132) and PGR3. Of the 356: 211 hold no address of their own game,
+27 name tables only, 118 call guest code at addresses that have to become this game's. Among them the XAudio reverb
+(8216DDB8), the sample-source loops (8219A3B0-8219EA80), memcpy / memset and the maths. None is in yet: they go in as one
+batch after the first start on the Switch build, each under the guard (natives/README.md, step 5).

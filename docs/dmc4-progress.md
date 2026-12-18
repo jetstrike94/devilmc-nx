@@ -39,3 +39,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 13:54 Three settings compared on one build: view sync and bind-time surface headers give the whole scene.
 - 13:59 New Game played to the tutorial fight, 225 s, no crash (out/pc_runs/play2).
 - 14:07 Wrapped surface size found and fixed; build started (out/build_pc4.log).
+- 14:08 Fourth PC build, all picture fixes in; title equal to the SDK's emulated GPU (own2, ref1). Committed (25f17f24).
+- 14:15 Census run of 300 s (out/pc_runs/cg13_play): title, opening scenes, tutorial fight. Results: docs/dmc4-near-exact.md.
+- 14:17 Full code generation started with this game's own promotions (238 call sites) and 23 many-target sites.
+- 14:24 Stereo check and the lock-free handle lookup (out/pc_runs/stereo1, 140 s): no new error.
+- 14:34 All 2,070 shaders compiled for the Switch.
