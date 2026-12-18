@@ -64,3 +64,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   has no tile for this game. switch_remote.py (it is in base\renut_nx_ultimate_base\tools) makes no folders, and the card has no
   /switch/dmc4-nx: one put of dmc4.toml was refused (450), nothing on the card changed, no button pressed. Waiting on
   the user for the folder and for the first start. to_sd\switch\dmc4-nx on the PC is ready to copy (game files hard-linked).
+- 18:36 The user copied to_sd to the card. tools/console_verify.py: 2,120 of 2,120 sizes right; NRO, shader cache, dmc4.toml and
+  default.xex read back identical. tools/console_watch.py waits for the user's first start (it presses nothing).
