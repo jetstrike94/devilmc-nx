@@ -44,3 +44,10 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 14:17 Full code generation started with this game's own promotions (238 call sites) and 23 many-target sites.
 - 14:24 Stereo check and the lock-free handle lookup (out/pc_runs/stereo1, 140 s): no new error.
 - 14:34 All 2,070 shaders compiled for the Switch.
+- 15:04 The Switch build's 46 libraries built (two compilers at low priority: a game of the user's was using the memory).
+- 15:31 Full code generation done (114 steps). 363 hooked addresses, 0 bypassed; hook arguments as before (292 match, 2 more,
+  23 less, all known); calling convention: no pointer-reached function reads v0 or v32-v63 on entry, 0 of 16,660 indirect
+  call sites read a dead register after the call.
+- 15:30 Web installer copy (..\dmc4-nx-installer): game.json, icon; tools/dmc4_shader_records.py finds all 2,070 shaders in the
+  player's files (68 in default.xex, 2,002 in 27 effect files).
+- 15:35 Switch build of the game started.
