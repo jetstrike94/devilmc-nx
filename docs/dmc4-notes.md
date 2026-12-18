@@ -214,6 +214,26 @@ little; the one 720p trailer is attract-mode only). A host decoder needs these c
 - The fix to make: FFmpeg's VC-1 decoder (its sources are in sdk/thirdparty/FFmpeg; `ff_vc1_decoder` is to be switched on) hooked at
   this game's movie classes, which are not mapped yet (8.1). Exact pictures are the aim: compare with the game's decoder.
 
+### 8.3 The attract movie by FFmpeg (2026-12-18)
+
+- **The wrapper is Culdcept's after all** (8.1 looked for the wrong form): sub_821DC670 stores its functions into C at +4 / +8 /
+  +12 / +16 / +40. GetData sub_821DBCC0, status sub_821DBBE8, flush sub_821DBF80, destroy sub_821DBFD8, decode sub_821DC088, get
+  output sub_821DC0E8; the payload fetch sub_821AD238; V at C+32 with Culdcept's fields; statuses 0 / 9 / 10 as Culdcept's.
+- **app/src/cpu/dmc4_wmv_ffmpeg.cpp**, key `dmc4_wmv_ffmpeg`: 0 the game's decoder, 1 FFmpeg for the VC-1 movie (default), 2 both,
+  compared. The 256x144 WMV3 clips stay the game's: in time on the console, not compared.
+- **Skipped frames (1-byte payloads) go to FFmpeg too:** they are P pictures the B pictures refer to. And Microsoft's decoder swaps
+  its two references on one, where FFmpeg repeats the newer (patched in our libavcodec/vc1dec.c). Without it 78 pictures differed.
+- **Checked:** 6,164 of 6,164 pictures of the whole film identical. On the PC, FFmpeg as plain C takes 42 % of the guest decoder's time:
+  about 0.63 of a console core expected. Not measured on the console yet.
+
+### 8.4 Console run 2 (2026-12-18, about 22 minutes, handheld): title to the end of Mission 1
+
+- No crash, the only error `\Device`. Fights mostly 58-60 fps, cutscenes 37-55 (also without shader compiles: cause not checked).
+- **Stutters:** shaders missing from the cache, compiled while playing. The run's list is out/pipeline_lists/console2.bin (991 records the
+  emulator's lists lack); the cache made from all three has 3,208 variants, 952 of them new.
+- **Open:** a square outline around the gunshots on the result screen. The Prologue's lessons run even with Tutorial Off, so a
+  script does not get there on the PC; out/live.py drives the PC program by hand.
+
 ## 9. Direct3D functions the base leaves unhooked and this game calls (2026-12-18)
 
 The base's unhooked list is Katamari's. Every function in 8215A000-82188000 that code outside calls was listed against

@@ -69,3 +69,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 18:37 Console run 1 (the user's start): boots with no crash, then the attract movie's picture freezes (the guest decoder at 98-99 % of a
   core makes about 2/3 of real time). Closed there by the user at 18:40. Logs and shots in out/console/run1.
 - 18:46 Reproduced on the PC with the decoder thread slowed to 0.67; START leaves the film to the title (dmc4-notes.md 8.2).
+- 19:21 Console run 2's log, profile and shader list copied (tools/console_fetch.py, read only).
+- 19:32 The attract movie by FFmpeg, identical over the whole film (04b68d97); shader cache remade with run 2's list.
+- 19:36 Switch NRO built. 20:04 emulator run emu8 (220 s): the movie plays, the game starts, 0 draws waited for a shader, no new error.
