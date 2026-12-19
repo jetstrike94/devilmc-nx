@@ -784,3 +784,20 @@ game folder; the browser makes the SD card package; nothing is uploaded.
   - Taken from that, not proven: the stop is inside Ryujinx, while it translates the next block. A real CPU has nothing to wait for there. The host side was not looked at.
 - **Next:** the user plays it on the Switch (about 20 minutes, Mission 2's fights above all), the stream comes back, then app/out/switch-pgo-use.
   The card's present NRO to put back: out/console/after_run11_copy/dmc4-nx.nro (sha 5bf3e07275add4bc).
+
+## 29. PGO: the training run and the final build (2026-12-19)
+
+- **Console run 12, the training build:** it starts and plays on the Switch, so the stop at the start (notes 28) is the emulator's. 33 minutes by the user, handheld 1280x720, the prologue and
+  Mission 1 on (scene archives m00 and m01), no error line; the one gap of 40 s was HOME. 37 to 60 fps: the counting costs time, so nothing is to be read from it about speed.
+  Files: out/console/run12_pgo (the stream 6,374,618 bytes, the log, the pipeline list).
+- **Merge:** 595 .gcda from 1 session in pgo-inplace (7.4 MB, now in the repository: no personal details in them).
+- **The final build:** app/out/switch-pgo-use, `-DBANJO_PGO=use -DBANJO_SWITCH_LTO=ON -DBANJO_RENUT_RELEASE_SHADERS=ON -DREX_SWITCH_OPUS=OFF`, 13 minutes, 69,297,568 bytes,
+  sha a5d5f6c1e3ead022 (out/renut_pgo_final.nro). tools/pgo_profile_check.py on its three default files: 1,697 functions, 0 missing from the profile, 0 changed.
+  It also has LSFG "60 x2" (notes 26b), which the card's everyday NRO 5bf3e072 does not.
+- **The installer's release again** (dmc4-nx-installer f12632f): this NRO, the pipeline lists with run 12's 181 new records (6,124), 8,349 variants. The whole package in node: 328 s,
+  7,101,999,494 bytes; check_zip: 2,109 game files and the shader files right. The page in Chrome was not run again: only the release files changed.
+- **Emulator, by hand, with the package's own shader files:** title, opening, menu, Mission 1's tutorial (moving, shooting, being hit, fire): the picture right, 0 shaders compiled.
+- **NOT known: how much faster it is.** Only the console can say. To compare: run 10 (Mission 2, everyday build; the same scenes).
+- **For the card:** to_sd_final (NRO, deko3d_glsl.bin, deko3d_shaders.bin with its index, pipeline_list.bin): the release NRO holds no game shader, so deko3d_glsl.bin must go with it.
+  Not copied: the user's word first. The card has the training NRO until then.
+- From now a source change costs its functions their counts: small fixes are fine, a change to the draw path wants a new training run.

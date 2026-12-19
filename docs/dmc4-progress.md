@@ -196,3 +196,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   the emulator with the lsfg-vk branch's Lossless.dll (notes 26c). Next: PGO + LTO if the user says (it needs a console session with a training build), then the release build again.
 - **The PGO training build is made (notes 28), NOT on the card yet.** Its recording and the merge work; in Ryujinx it stops at the start (the emulator, as far as can be told), so the Switch
   is its first real test. Sources stay as they are until the final build.
+- **The PGO + LTO build is made (notes 29), in to_sd_final, NOT on the card yet.** The user's 33-minute training run was good. The installer's release has the new NRO, its package is checked;
+  it plays in the emulator. Its speed on the Switch is not measured: next, a console run in Mission 2 to compare with run 10. The installer is not published.
