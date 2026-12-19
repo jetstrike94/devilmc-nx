@@ -99,10 +99,11 @@ void main()
     vec3 min4 = min(min(f3, g3), min(j3, k3));
     vec3 max4 = max(max(f3, g3), max(j3, k3));
     vec3 range4 = max4 - min4;
+    // dmc4-nx (2026-12-19): if / else, not a return: uam makes a return in main PRET + RET, which the hardware takes but
+    // Ryujinx does not ("Invalid return on main function": it ran on over the output registers, wrong colours).
     if (max(max(range4.r, range4.g), range4.b) < g_Push.param0) {
         out_var_SV_Target0 = bilinear;
-        return;
-    }
+    } else {
     GH1(p0, 1, bcG)
     GH1(p3, 1, noG)
     GH1(p0, 0, bcR)
@@ -179,4 +180,5 @@ void main()
     vec3 aC = vec3(h2sum(aR), h2sum(aG), h2sum(aB));
     // AMD's deringing: clamped to the four nearest taps' range.
     out_var_SV_Target0 = vec4(min(max4, max(min4, aC * (1.0 / h2sum(aW)))), bilinear.a);
+    }
 }

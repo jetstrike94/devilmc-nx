@@ -183,5 +183,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   learns each scene's last 3D pass (`dmc4_learn_composite`, notes 23). Four emulator runs by hand in Mission 2: 540 fixed, a size step every 4 s, 540 with
   FSR Lite and FXAA, the defaults. A fifth was void: started before the last run's script had put the settings file back, so it used the FSR file.
   Wait for that script to end before the next start. Shader cache: the card's (run 9), 75 made by the emulator at the smaller sizes, 2 of run 10's list; 5,803
-  in all, none missing for the lists of runs 9, 10 and the emulator's. NOT on the card yet. The user asked FSR or MAKO: MAKO is the cheapest of the sharper
+  in all, none missing for the lists of runs 9, 10 and the emulator's. On the card since 14:37 (NRO 5bf3e072, the cache, card_normal.toml; read back, the same). The user asked FSR or MAKO: MAKO is the cheapest of the sharper
   ones (notes 23) but needs the newer base (945-948) downloaded: their word first. Next: console run 11 with card_normal.toml back.
+- **FSR draws the 3D at 540 lines by itself (the user's wish; notes 24).** `dmc4_fsr_base_percent` 75: with 1280x720 chosen, FSR Full and Lite upscale 960x540
+  (docked 1920x1080 from 1408x792). FSR's two shaders are if / else now: their early return gave wrong colours in the emulator. One emulator run by hand with the filters in
+  turn: right. The shader cache is the same file (none missing). The new NRO is in to_sd, NOT on the card: the user's word first.

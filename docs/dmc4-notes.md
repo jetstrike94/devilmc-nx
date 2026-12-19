@@ -656,3 +656,23 @@ dynamic resolution); dynamic resolution, when turned on, is for 60 fps: 15.8 ms 
 **The upscalers.** The newer base (github.com/ChanseyIsTheBest/renut_nx_ultimate_base, ports 945-948; our copy ends at 905) also has MAKO's scaler. Its
 console times there, 540 to 720 lines: MAKO 1.50 ms (FP16; 1.84 and 2.33 the other forms), FSR 1 Lite 1.67, FSR 1 Full 2.31. Not taken over yet. Its port
 940 makes a shader cache's variants for sizes below 720, which the rooms not yet seen at those sizes would need.
+
+## 24. FSR draws the 3D at 540 lines by itself (2026-12-19)
+
+The user: "fixed handheld reso should be 1280 x 720, with FSR it should create a 720p by upscaling a 540p base on quality mode". In the base, FSR 1 is
+only the filter: the 3D's size is the resolution row's alone, so FSR with 1280x720 chosen had nothing to scale.
+
+Now (key `dmc4_fsr_base_percent`, 75; `FsrBase` in banjo_renut_tuning.cpp, where the two sizes are read): with Upscaling FSR Full or FSR Lite and the
+display's own size chosen, the 3D is drawn at 75 % of its lines, rounded to the sizes' grid of 36: 540 for 720, 792 for 1080. A smaller size chosen
+stays the base as it is; 100 is the old way. AMD's own "Quality" is 1.5 times (67 here: 468 for 720 on this grid); 540 to 720 is 1.33 times, sharper than it.
+Bilinear (the default) still draws 720 lines: the default picture has not changed. Live, from the menu's row. The row's help text says it, in 12 languages.
+
+**FSR's wrong colours in the emulator.** The first test showed FSR Full's flat, dark areas purple. RenderDoc: the pixel (400, 480) had green 0.257 after
+EASU and -0.068 after RCAS, red and blue right. Both shaders leave main early on a flat pixel with a `return`; uam makes that PRET and RET, which the
+hardware takes (the address set is the program's EXIT), but Ryujinx says "Invalid return on main function" and runs on over the output registers.
+Both are if / else now (SSY, BRA, SYNC; the arithmetic is the same; RCAS's code the same size, EASU's 64 bytes longer). The base has the same two shaders:
+for a hand-off.
+
+Emulator, by hand, one run with the filters taking turns every 15 s (`renut_diag_bench_cycle = "up:2,up:5,up:0"`): title, Mission 2's opening, mission
+screen, tutorial card, plaza with two enemies: the colours right with each, the HUD at 1280x720, "Render resolution" 960x540 with both FSRs and 1280x720 with
+bilinear, no shader warning. The menu's row itself was not pressed (the cycle goes through the same function). NOT run on the console.
