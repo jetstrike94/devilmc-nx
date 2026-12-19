@@ -59,15 +59,16 @@ for (vs, ps), spec in V.read_list(a.list, False, primary_only=True):
             continue
         s = V.stage_spec(prefix, spec, vt, pt, int(ps, 16) != 0)
         options = [s]
-        if prefix == 'vs':  # the raw inputs' constants of the shader's layouts (any of them)
+        if prefix == 'vs':  # the raw inputs' constants of the shader's layouts: every one, not the variant without them
             r = raw.get(h) or raw.get(int(h, 16)) if raw else None
-            options += [{**s, **w} for w in (r if isinstance(r, (list, tuple, set)) else [r] if r else []) if isinstance(w, dict)]
+            full = [{**s, **w} for w in (r if isinstance(r, (list, tuple, set)) else [r] if r else []) if isinstance(w, dict)]
+            options = full or options
         defs = [V.variant_defines(V.spec_defaults(t), o) for o in options]
         k = [V.fnv1a64(V.variant_text(t, d).encode('utf-8')) for d in defs]
         if (prefix, h, k[-1]) in seen:
             continue
         seen.add((prefix, h, k[-1]))
-        if any(x in keys for x in k):
+        if all(x in keys for x in k):
             have += 1
         else:
             miss += 1

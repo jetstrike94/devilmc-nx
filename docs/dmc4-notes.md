@@ -748,7 +748,7 @@ game folder; the browser makes the SD card package; nothing is uploaded.
   game's files. app/out/switch is back to OFF.
 - **The template's shader translator crashed on this game's shaders.** Its wasm was older than our sources. Rebuilt from dmc4-nx with Emscripten 6.0.11 (the
   user's yes to the download; D:\360ports\X360-Games\DMC4\emsdk-6.0.11, no longer needed once built).
-- **The variants:** tools/dmc4_merge_lists.py joins pipeline lists (console run 10 and the emulator's small sizes: 5,943 records): 7,404 variants.
+- **The variants:** tools/dmc4_merge_lists.py joins pipeline lists (console run 10 and the emulator's small sizes: 5,943 records): 8,192 variants.
 - **The page's uam and the PC's uam.exe give different bytes, every shader.** The page is the one like the console: of 340 variants the console compiled itself, 251 are in the
   page's list and all 251 are the same bytes. The PC tool's own build is the odd one out (249 tried: 62 the same; the cause was not looked for). So
   test/uam_node.mjs against this uam.exe is no test of the page; compare with a console cache (out/uam_vs_console.mjs).
@@ -757,6 +757,12 @@ game folder; the browser makes the SD card package; nothing is uploaded.
   (ERR_CONNECTION_TIMED_OUT) with a new connection for each read. serve.py keeps them open now, with a longer queue. The test only: a player's browser reads the disk.
 - **The whole page in Chrome:** 764 s on this PC (shaders 680 s), a package of 7,031,668,237 bytes: the 2,109 game files byte for byte right, deko3d_shaders.bin the same
   as Node's build, the shader text compressed to 6.8 MB. Those two files' hashes are in release/manifest.json as the reference.
-- **NOT done: the package has not been booted.** The emulator did not start (less than 8 GB of free memory: another program of the user's). The page's files are on
-  the emulator's card ready for it; what was there is in out/installer_test/emu_backup (put it back after). Run: -Build switch-emu-release -Toml out/emu_release.toml.
+- **Booted in the emulator, two runs.** The first made 125 vertex shaders itself (about 0.2 s each in the emulator), though dksh_cache_missing.py said none were missing. Cause: the
+  release list was made without `--raw-inputs` (the vertex layouts' constants, 1430 + location) and without `--generic` (the variant a draw uses while its own is compiled; it
+  keeps those constants). With both, every one of the 125 is in the list: 8,192 variants. The checking tool took the variant without the layouts as good enough: it
+  wants every one now (283 missing before, 0 after).
+- **The second run:** 0 shaders compiled from the start through the title, the opening and into Mission 1 (moving, shooting), by hand, the cache the same size after; the
+  picture right. No later mission, no console.
+- The release command needs `--variant-arg=--generic --variant-arg=--raw-inputs --variant-arg=<pipeline_list.bin>` (the installer's README).
+- out/compile_list.mjs compiles a list with the page's own code over kept GLSL: 44 s in place of 13 minutes.
 - Before it is published: the user's word, and first the question of PGO + LTO.
