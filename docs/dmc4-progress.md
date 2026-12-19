@@ -201,7 +201,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **The PGO + LTO build is on the card and played through Mission 2 (run 13, notes 30).** The render thread needs 32 % less a draw. The fps is not higher yet: the player's SMAA was on and
   the GPU holds the frame. Next: the same mission with SMAA off; then the installer's release with run 13's pipeline records.
 - **The edge-smoothing comparison on the console is dropped (notes 31):** the user is satisfied with the performance for now. Left: the installer's release with run 13's pipeline records, before anything is published.
-- **The installer's release has run 13's pipeline records (notes 32, dmc4-nx-installer bf5f9d1):** 8,391 variants, the package checked. Ready but not published: that needs the user's word.
+- **The installer's release has run 13's pipeline records (notes 32, dmc4-nx-installer de0fb03):** 8,391 variants, the package checked. Ready but not published: that needs the user's word.
 - **The installer page tested in a browser with the release's corrections (notes 32):** its own LICENSES.txt in the package, jetstrike94 as the port's author, the user's icon. Not published.
 - **The public name is devilmc-nx (notes 33):** readme, licence file, page, package and NRO; Claude the author of every commit; no cover art in the source. Tested up to the finished package. Not published.
 - **Not published: the copyright check (notes 34) did not pass.** The NRO in the installer has the game's recompiled code in it. The source alone could go public after the open points there.
+- **A version without the game's code is ready to look at (notes 36):** make_nro.bat makes the NRO from the player's disc (tested in a fresh clone), the installer takes it. Nothing uploaded.

@@ -880,3 +880,21 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
   949 (uam checks a pixel shader's colour outputs), MAKO, 985-987.
 - **Port 976's bug (tools/call_reloads.py did not see calls of named functions) does not touch this game:** our release was made with the old tool, so both versions were run on copies of app/generated taken back
   to that step: 58 places each, the same 58, and the release's. The only named functions here are xstart and the register save / restore helpers.
+
+## 36. The version without the game's code: the player makes the NRO (2026-12-20)
+
+- **make_nro.bat / tools/make_nro.ps1**: `make_nro.bat <the .iso or the folder>` checks the tools and default.xex (SHA-256), builds glslang and rexglue, translates the code, runs tools/post_codegen.py and builds the
+  Switch program with LTO and pgo-inplace's profile into `devilmc-nx.nro`. No download. `-CheckOnly`, `-NoPgo`, `-Jobs N`. Logs in out/make_nro.
+- **The profile needs the path it was trained at** (GCC looks functions up by their source's path): the script makes a junction of that name to the repository while step 5 runs and takes it away after. With no drive D: it
+  uses subst for the same time. The subst way is NOT tested (this PC has a D:).
+- **A clean copy did not build at first.** Missing from git: nine generated FFmpeg files and the profile's source_root.sha256 (nested ignore rules; the base has them), and three PC tools for the renderer's own
+  shaders (DXC, SPIRV-Cross, the host uam). Those 58 shaders now come compiled: app/config/host_shaders (tools/host_shaders_made.py; CMake stops when a source no longer matches). Windows' own dxc.exe cannot make them
+  (no SPIR-V). .gitattributes keeps every file's bytes.
+- app/config/shader_table.cpp: the table of the 2,070 game shaders (hashes, masks, vertex formats; no shader code).
+- **The test, a fresh clone and the .iso:** 40 minutes (code passes 23, the Switch program 16). All generated code the same as the development tree's but renut_recomp.60.cpp: 8 assignments there are marked dead in the
+  development tree and stay in the clone (same results; why the pass differs is not known). The program's three sections have the sizes of the release; every function tools/pgo_profile_check.py looks at is in the profile.
+- **The installer** (game.json `own_nro`, lib/own_nro.js): the player gives the NRO; the page checks its format, title and shader tag, and refuses a cut, foreign or older one. release/ has no NRO and no
+  deko3d_glsl.dict. In the browser with the NRO given: 450 s, 2,115 entries, all right, both shader files the reference's.
+- **The history:** the NROs and the dictionary are out of every commit of the installer, Beautiful Katamari's cover out of every commit of the port; every other file of every commit is the same. The way back:
+  out/backup_before_public/*.bundle (with the old NROs: not for publishing). Push `master` only: the two base-* branches are for updates.
+- **The browser cannot make the NRO** (the user asked): 161 generated C++ files, 184 MB, 82 processor-minutes of GCC for the Switch and a whole-program link, after 23 minutes of Python passes. No such compiler is in the page.
