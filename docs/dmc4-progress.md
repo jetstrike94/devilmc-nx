@@ -126,3 +126,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   picture read from its target (`banjo_deko3d_scanout_handover` on). Emulator runs lean1 and lean2 by hand: picture right, the cutscene after the rolling
   lesson too, every switch toggled (dmc4-notes.md 19). to_sd has the new NRO (74,216,864 bytes, sha256 7390434876e6a265...) and configs/renut_gpu_ab.toml;
   the card has NOT got them. No speed measured yet. Next, with the user's word: copy both, console run 7 with the comparison in the heavy fight.
+- 09:4x The user said to copy: the build of section 19 is on the card, read back byte for byte the same (sha256 7390434876e6a265...). The card's own
+  dmc4.toml was kept (menu settings, buttons), only the GPU profiler's lines replaced by the comparison of renut_gpu_ab.toml. The old build is in
+  out/console/run7, with the log and lists of a session played on it (renut_011.log). Next: the comparison run, the user's to play.
