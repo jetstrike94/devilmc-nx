@@ -471,7 +471,7 @@ The Brightness row works; the white flashes of the Devil Bringer cutscene are th
 
 ## 18. Console run 6: what the fast draw path saves (2026-12-19)
 
-The user's run, handheld, the profiler on, 15 minutes, the build of section 17 (a8520c62) against run 5 (the build of section 16). Not the same play, so the
+The user's run, handheld, the profiler on, 15 minutes, the build of section 17 (dc243d47) against run 5 (the build of section 16). Not the same play, so the
 cost per draw is the fair figure (out/per_draw.py):
 
 | | run 5 | run 6 |
@@ -659,7 +659,7 @@ console times there, 540 to 720 lines: MAKO 1.50 ms (FP16; 1.84 and 2.33 the oth
 
 ## 24. FSR draws the 3D at 540 lines by itself (2026-12-19)
 
-**Undone the same day at the user's word ("revert to the base's fsr implementation"), commit 1833a82e: the key, the help text and the shaders' if / else are
+**Undone the same day at the user's word ("revert to the base's fsr implementation"), commit 4aba8b0c: the key, the help text and the shaders' if / else are
 gone; FSR is the filter alone and the resolution rows say the 3D's size. FSR's early return is therefore back, and with it FSR Full's purple dark areas
 in Ryujinx (the hardware takes the return). What follows is kept for the fix and the cause.**
 
@@ -684,11 +684,11 @@ bilinear, no shader warning. The menu's row itself was not pressed (the cycle go
 ## 25. The newer base and MAKO: started, put off by the user (2026-12-19)
 
 The user: "revert to the base's fsr implementation, also update the base and add mako for comparison", then "cancel the mako rebasing for now, we'll take it
-up in another update". The port is back at 1833a82e; nothing of the newer base is in master. For that update:
+up in another update". The port is back at 4aba8b0c; nothing of the newer base is in master. For that update:
 
 - **../base-new**: a clone of github.com/ChanseyIsTheBest/renut_nx_ultimate_base at a362ebfb (ports 906-976). D:\renut-ultimate\base was not touched (8f48c3d5).
 - **Branch base-a362ebfb**: the newer base's files as one commit on our first one (no history, our line ends; out/base_merge_commit.py). **Branch
-  base-update-976** (40abe524): it merged into 1833a82e, 8 conflicts in 7 files resolved. Our hooks, native lists and settings kept; Katamari's SDK natives off
+  base-update-976** (3ca5bbc6): it merged into 4aba8b0c, 8 conflicts in 7 files resolved. Our hooks, native lists and settings kept; Katamari's SDK natives off
   (`RENUT_KATAMARI_SDK_NATIVES`); D3DResource_AddRef / Release in the base's short form at 8216FF90 and 82170008. It has never been built.
 - **Left to do there:** MAKO is `banjo_renut_upscale_filter` 6 and its sharpness a menu row. The code has to be generated again (out/regen.sh; batch 8, the
   reloads after calls off, the raw rule of port 974; about 75 minutes last time) and all of the Switch build compiled (sdk/include/rex/ppc/context.h changed). uam
@@ -770,7 +770,7 @@ game folder; the browser makes the SD card package; nothing is uploaded.
 ## 28. PGO: the training build (2026-12-19; the user: "Yes build the pgo")
 
 - **Built:** app/out/switch-pgo-gen, the options of app/out/switch plus `-DBANJO_PGO=generate -DBANJO_SWITCH_LTO=ON` (also `-DREX_SWITCH_OPUS=OFF`, as the everyday build).
-  14 minutes, 101,811,616 bytes, sha dbbdd89ccef5cde3, from commit 99c8dbe4. Kept as out/renut_pgo_training.nro. The game's shaders are inside (release shaders OFF), so
+  14 minutes, 101,811,616 bytes, sha dbbdd89ccef5cde3, from commit 4850261c. Kept as out/renut_pgo_training.nro. The game's shaders are inside (release shaders OFF), so
   the card's present files go with it.
 - **Until the final build is done: no change to a source file or a compile option**, or the changed functions lose their counts.
 - **Recording and merging work:** the emulator runs wrote pgo/banjo_pgo_1.stream after 2 minutes (3.4 MB); tools/pgo_merge.py made 595 .gcda of it, one for each of the 595
@@ -794,7 +794,7 @@ game folder; the browser makes the SD card package; nothing is uploaded.
 - **The final build:** app/out/switch-pgo-use, `-DBANJO_PGO=use -DBANJO_SWITCH_LTO=ON -DBANJO_RENUT_RELEASE_SHADERS=ON -DREX_SWITCH_OPUS=OFF`, 13 minutes, 69,297,568 bytes,
   sha a5d5f6c1e3ead022 (out/renut_pgo_final.nro). tools/pgo_profile_check.py on its three default files: 1,697 functions, 0 missing from the profile, 0 changed.
   It also has LSFG "60 x2" (notes 26b), which the card's everyday NRO 5bf3e072 does not.
-- **The installer's release again** (dmc4-nx-installer f12632f): this NRO, the pipeline lists with run 12's 181 new records (6,124), 8,349 variants. The whole package in node: 328 s,
+- **The installer's release again** (dmc4-nx-installer c25b84a): this NRO, the pipeline lists with run 12's 181 new records (6,124), 8,349 variants. The whole package in node: 328 s,
   7,101,999,494 bytes; check_zip: 2,109 game files and the shader files right. The page in Chrome was not run again: only the release files changed.
 - **Emulator, by hand, with the package's own shader files:** title, opening, menu, Mission 1's tutorial (moving, shooting, being hit, fire): the picture right, 0 shaders compiled.
 - **NOT known: how much faster it is.** Only the console can say. To compare: run 10 (Mission 2, everyday build; the same scenes).
@@ -825,7 +825,7 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - Long frames (50 ms or more): 68 / 65, the longest 0.46 / 0.47 s; those of 100 ms or more nearly all with the GPU at 2 to 4 ms (loads and fades), so PGO does not change them.
 - **Next:** the same mission with the handheld anti-aliasing at Off.
 - **Was there any edge smoothing before? No** (the user asked: with SMAA off the edges look sharper than they remember). Runs 7 to 10: 0 frames with SMAA, msaa_level 1 in every saved
-  settings file; console pictures of run 2 have stair-steps; the emulator's picture of 09:28 (lean1, before a4f87729 made SMAA work here) and tonight's with it off are 97.8 % the same pixels in the
+  settings file; console pictures of run 2 have stair-steps; the emulator's picture of 09:28 (lean1, before 1fcc6967 made SMAA work here) and tonight's with it off are 97.8 % the same pixels in the
   same view, 0.02 % off by more than 16. SMAA has been on in the player's file since run 12 at the latest. **The game's own 2x MSAA is off in this port** (msaa_level 1, the base's default), so the
   edges are rougher than on the Xbox 360: the user's decision; its cost on the Switch is not measured.
 
@@ -839,7 +839,7 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 
 ## 32. The installer's release with run 13's pipeline records (2026-12-19)
 
-- dmc4-nx-installer bc530b1 (local, not published): the same NRO (a5d5f6c1e3ead022), out/pipeline_list_run13.bin, 6,254 pipelines. Variants 8,349 to 8,391: 42 new, none lost.
+- dmc4-nx-installer bf5f9d1 (local, not published): the same NRO (a5d5f6c1e3ead022), out/pipeline_list_run13.bin, 6,254 pipelines. Variants 8,349 to 8,391: 42 new, none lost.
 - `test/full_node.mjs` on the game folder: 2,070 shaders, 8,391 variants; deko3d_glsl.bin is the one of the release before, deko3d_shaders.bin 44,443,244 bytes (63b73259d63a8734), the new reference.
   611 s this time (328 s the last; why is not known). `test/check_zip.py`: 2,114 entries, 2,109 game files right.
 - **The page in the app's browser (Chrome 156), test/browser.html:** 430 s (shaders 340 s), no error; check_zip: the 2,109 game files and both shader files right. Again with the

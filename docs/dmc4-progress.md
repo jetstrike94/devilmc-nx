@@ -6,9 +6,9 @@ Times are IST. One line per step done, with where its evidence is.
 
 - 20:45 Start. Inputs checked: the disc ISO; `00000002` (update / DLC) empty; D: 274 GB free.
 - 20:48 Disc extracted to `..\game` (6.5 GB, 2,110 files).
-- 20:55 dmc4-nx made from the base's committed files (git archive of 8f48c3d5), its own history; first commit c874f955.
-- 20:58 This PC's tool paths and helpers from shadow-nx's setup commits (9d030b53).
-- 21:00 Katamari's lists, profiles, WMV hook and stage diagnostic out (e7aa7214).
+- 20:55 dmc4-nx made from the base's committed files (git archive of 8f48c3d5), its own history; first commit c51f4a5a.
+- 20:58 This PC's tool paths and helpers from shadow-nx's setup commits (a8243941).
+- 21:00 Katamari's lists, profiles, WMV hook and stage diagnostic out (2b078bf7).
 - 21:03 `default.xex` unpacked (tools/xex_unpack.py); XDK 2.0.6274; no setjmp / longjmp; codegen config written.
 - 21:05 `ryu-data\dmc4` made from shadow's system folders, keys and firmware (no sdcard).
 - 21:05 Host build of the code generator started (out/build_host.log).
@@ -39,7 +39,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 13:54 Three settings compared on one build: view sync and bind-time surface headers give the whole scene.
 - 13:59 New Game played to the tutorial fight, 225 s, no crash (out/pc_runs/play2).
 - 14:07 Wrapped surface size found and fixed; build started (out/build_pc4.log).
-- 14:08 Fourth PC build, all picture fixes in; title equal to the SDK's emulated GPU (own2, ref1). Committed (25f17f24).
+- 14:08 Fourth PC build, all picture fixes in; title equal to the SDK's emulated GPU (own2, ref1). Committed (add97f24).
 - 14:15 Census run of 300 s (out/pc_runs/cg13_play): title, opening scenes, tutorial fight. Results: docs/dmc4-near-exact.md.
 - 14:17 Full code generation started with this game's own promotions (238 call sites) and 23 many-target sites.
 - 14:24 Stereo check and the lock-free handle lookup (out/pc_runs/stereo1, 140 s): no new error.
@@ -70,7 +70,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   core makes about 2/3 of real time). Closed there by the user at 18:40. Logs and shots in out/console/run1.
 - 18:46 Reproduced on the PC with the decoder thread slowed to 0.67; START leaves the film to the title (dmc4-notes.md 8.2).
 - 19:21 Console run 2's log, profile and shader list copied (tools/console_fetch.py, read only).
-- 19:32 The attract movie by FFmpeg, identical over the whole film (04b68d97); shader cache remade with run 2's list.
+- 19:32 The attract movie by FFmpeg, identical over the whole film (42d4b85a); shader cache remade with run 2's list.
 - 19:36 Switch NRO built. 20:04 emulator run emu8 (220 s): the movie plays, the game starts, 0 draws waited for a shader, no new error.
 - Console run 3 (handheld, played by the user): the movie in real time, no long shader waits. Two picture faults: blue for a few seconds in the
   cutscene after the rolling lesson (in play only), squares round the gunshots on the result screen.
@@ -188,8 +188,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **FSR draws the 3D at 540 lines by itself (the user's wish; notes 24).** `dmc4_fsr_base_percent` 75: with 1280x720 chosen, FSR Full and Lite upscale 960x540
   (docked 1920x1080 from 1408x792). FSR's two shaders are if / else now: their early return gave wrong colours in the emulator. One emulator run by hand with the filters in
   turn: right. The shader cache is the same file (none missing). The new NRO is in to_sd, NOT on the card: the user's word first.
-- **FSR is the base's again (the user's word, 1833a82e); the base update with MAKO was started and put off (the user's word; notes 25).** The merge waits on the
-  branch base-update-976, not built. The renderer is the one on the card (a4f87729's code). to_sd has the card's NRO 5bf3e072 again.
+- **FSR is the base's again (the user's word, 4aba8b0c); the base update with MAKO was started and put off (the user's word; notes 25).** The merge waits on the
+  branch base-update-976, not built. The renderer is the one on the card (1fcc6967's code). to_sd has the card's NRO 5bf3e072 again.
 - **LSFG 60 to 120 on the TV looked into (notes 26), nothing built.** It should fit with the 3D at 720 lines or less; first to be tried: does 120 Hz hold while the port runs.
 - **LSFG "60 x2 (120 Hz)" is in (notes 26b), in to_sd, NOT on the card.** The pacing is tried in the emulator only; the shader files cannot be made from the user's DLL yet (wrong Steam branch).
 - **The web installer works in Chrome (notes 27), not published.** Its package is checked file by file and plays in the emulator into Mission 1 with 0 shaders compiled there (the first try made 125: the release list lacked the vertex layouts). LSFG makes real frames in
@@ -201,5 +201,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **The PGO + LTO build is on the card and played through Mission 2 (run 13, notes 30).** The render thread needs 32 % less a draw. The fps is not higher yet: the player's SMAA was on and
   the GPU holds the frame. Next: the same mission with SMAA off; then the installer's release with run 13's pipeline records.
 - **The edge-smoothing comparison on the console is dropped (notes 31):** the user is satisfied with the performance for now. Left: the installer's release with run 13's pipeline records, before anything is published.
-- **The installer's release has run 13's pipeline records (notes 32, dmc4-nx-installer bc530b1):** 8,391 variants, the package checked. Ready but not published: that needs the user's word.
+- **The installer's release has run 13's pipeline records (notes 32, dmc4-nx-installer bf5f9d1):** 8,391 variants, the package checked. Ready but not published: that needs the user's word.
 - **The installer page tested in a browser with the release's corrections (notes 32):** its own LICENSES.txt in the package, jetstrike94 as the port's author, the user's icon. Not published.
