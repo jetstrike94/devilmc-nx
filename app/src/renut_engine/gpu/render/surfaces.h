@@ -168,6 +168,10 @@ struct HostSurface {
   // were lost (the target written before they were drawn out). Once one is, its later resolves are drawn, not left.
   uint32_t handover_lost = 0;
   bool stencil_used = false;
+  // dmc4-nx (2026-12-19, dmc4_depth_lean): a 32-bit float depth target that may be without its stencil plane while nothing
+  // needs one ('format' says which it is now), and the frame a draw last used its stencil (0: never).
+  bool lean_ok = false;
+  uint64_t lean_stencil_frame = 0;
   // Port 550 (fnxf_xiii-2, renut_edram_stencil): when this depth target's stencil was last written (draw.cpp's order of
   // EDRAM writes), for the generation it was written in (another generation: never written).
   uint64_t es_stencil_generation = 0, es_stencil_order = 0;
@@ -370,6 +374,15 @@ HostSurface *SurfaceByGenerationLocked(uint64_t generation);
 void SwapDepthImageLocked(HostSurface &surface, DepthImage &image);
 // A new image of the surface's size, format and samples for SwapDepthImageLocked; false when it cannot be made.
 bool MakeDepthImageLocked(const HostSurface &surface, DepthImage &image);
+// dmc4-nx (2026-12-19, dmc4_depth_lean; render/surfaces.cpp): whether depth targets leave the stencil plane out while no draw
+// uses it (false in the off half of A/B 256), for how many frames after a stencil draw it stays, and the depth format the
+// pipeline keys say: the same for both, as no deko3d pipeline depends on it (so the recorded pipelines stay the ones used).
+bool Dmc4DepthLeanOn();
+bool LeanDepthKeyOn();  // the key alone
+inline constexpr uint64_t kLeanStencilFrames = 120;
+inline plume::RenderFormat KeyDepthFormat(const HostSurface &s) {
+  return s.lean_ok ? plume::RenderFormat::D32_FLOAT_S8_UINT : s.format;
+}
 // Retires the image, its views and the framebuffers made over it (deferred past in-flight frames).
 void RetireDepthImageLocked(DepthImage &image);
 // Moves the image into 'layout' with a barrier on the open command list.

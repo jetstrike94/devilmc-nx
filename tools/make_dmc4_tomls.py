@@ -9,6 +9,7 @@ overrides the built-in one. So each file here is the player's toml plus the keys
   dist/switch/dmc4-nx/renut.toml            the shipped options, with the log on (the 10 s Renut lines) for a test
   dist/switch/dmc4-nx/renut_play.toml       exactly what ships: the options alone, diagnostics off (built-in)
   dist/switch/dmc4-nx/renut_ab.toml         renut.toml + the in-run A/B, 30 s halves, target 1 the control
+  dist/switch/dmc4-nx/renut_gpu_ab.toml     renut.toml + the in-run A/B of the GPU cuts, 20 s halves
   dist/switch/dmc4-nx/configs/renut_profile.toml    renut.toml + the console profile (rex_profile.log every 10 s)
   (no threading config yet: shadow-nx's two threading keys wait for this game's census)
 
@@ -48,6 +49,16 @@ banjo_renut_ab_targets = "25,28,22,26,33,42,1"
 banjo_renut_ab_s = 30
 """
 
+GPU_AB = """# The in-run A/B for the GPU (banjo_renut_ab_targets): each target runs an off and an on half of 20 s, in turn; the 10 s
+# report has a "[renut A/B]" line for each with its halves so far. Target 1 does nothing on the Switch: the control (the
+# console's drift between halves). The GPU's per-pass profile stays off here: it would add work of its own.
+#   256 depth buffers without a stencil plane while no draw uses it (dmc4_depth_lean)
+#    74 the display's picture read from the target itself (banjo_deko3d_scanout_handover)
+#   257 Maxwell's tiled caching: ON in the OFF half        258 lazy depth decompression: ON in the OFF half
+banjo_renut_ab_targets = "256,257,74,258,1"
+banjo_renut_ab_s = 20
+"""
+
 PROFILE = """# A console profile (docs/optimising-functions.md, "Getting a console profile"): logs/rex/rex_profile.log, one report
 # every 10 s, every thread's CPU and every sampled pc. Play the slow scene, note the scene and the time, and keep the
 # ELF of this exact NRO (dmc4-nx.elf in the package). Sampling pauses busy threads, so read shares, not frame rates.
@@ -81,6 +92,8 @@ def main():
                                 [], player),
         "renut_ab.toml": make("# dmc4-nx: renut.toml with the in-run A/B. Copy it next to the NRO as dmc4.toml.\n",
                               [LOG, AB], player),
+        "renut_gpu_ab.toml": make("# dmc4-nx: the log on, with the in-run A/B of the GPU cuts. Copy it next to the NRO as dmc4.toml.\n",
+                                  [LOG, GPU_AB], player),
         "configs/renut_profile.toml": make("# dmc4-nx: renut.toml with the console profile. Copy it as dmc4.toml.\n",
                                            [LOG, PROFILE], player),
     }

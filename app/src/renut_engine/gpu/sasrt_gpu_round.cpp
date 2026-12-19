@@ -699,7 +699,9 @@ void RefreshEffective() {
                     !(ab == kAbRtGroup && i >= kRtRestoreCandidates && i < kRt2First) &&
                     !(ab == kAbRt2Group && i >= kRt2First && i < kRt3First) &&
                     !(ab == kAbRt3Group && i >= kRt3First && i < kRt4First) && !(ab == kAbRt4Group && i >= kRt4First);
-    g_effective[i] = on ? 2 : 1;
+    // dmc4-nx (2026-12-19): A/B 257 and 258: an item that is off, on in the target's off half.
+    const bool tried = (ab == 257 && i == kTiledCache) || (ab == 258 && i == kLazyDepth);
+    g_effective[i] = on || tried ? 2 : 1;
   }
 }
 

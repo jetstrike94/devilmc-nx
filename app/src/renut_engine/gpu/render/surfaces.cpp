@@ -51,10 +51,18 @@ REXCVAR_DEFINE_BOOL(renut_ui_target_keep, true, "Banjo/Renut",
                     "images while its size, format and samples match (Gears-NX: one made a frame in its cutscenes). "
                     "false: made again for a new image, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+// dmc4-nx (2026-12-19, A/B 256): the game makes every depth buffer D24FS8, which is 32-bit float depth with stencil here: 8 bytes a
+// sample. Stencil is used by few scenes (the cutscene after the rolling lesson), so the plane is left out, half the memory read and
+// written by every depth test, until a draw turns stencil on: then the target is made again with it, the depth copied, the stencil
+// 0 as its last clear left it (render/draw.cpp Dmc4SetDepthFormatLocked), and stays so until 120 frames after the last one.
+REXCVAR_DEFINE_BOOL(dmc4_depth_lean, true, "DMC4/Renderer",
+                    "deko3d: 32-bit float depth targets without their stencil plane while no draw uses stencil. The same "
+                    "pixels. Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 // dmc4-nx (2026-12-18): on. Devil May Cry 4 builds its tiling block's temporary D3DSurface in a heap slot it reuses
-// within the frame; read late, the resolves took another view and whole frames lost the scene. With it, as the key says,
-// banjo_deko3d_scanout_handover is off here; banjo_renut_chain_reuse is on again since 2026-12-19 (it compares the
-// captured headers now: draw.cpp, Dmc4HeadersMovedLocked).
+// within the frame; read late, the resolves took another view and whole frames lost the scene. The key
+// asks for banjo_renut_chain_reuse and banjo_deko3d_scanout_handover off; both are on again since 2026-12-19: the first compares
+// the captured headers now (draw.cpp, Dmc4HeadersMovedLocked), the second reads no header (FrontBufferImageLocked).
 REXCVAR_DEFINE_BOOL(banjo_renut_all_surface_headers, true, "Banjo/Renut",
                     "From rehatched-nx: the header of every bound surface (not only those on the stack, "
                     "blur_renut_stack_surface_headers) is kept as the game bound it, with each draw, clear and resolve, "
@@ -421,6 +429,12 @@ bool BuildTarget(HostSurface &surface, const d3d::SurfaceDesc &desc, uint32_t mi
         RGPU_INFO("[formats] depth target {:08X} {}x{} made D32F without stencil (renut_depth_float_no_stencil)",
                   surface.guest_va, surface.width, surface.height);
     }
+    // dmc4-nx (2026-12-19, dmc4_depth_lean): without the stencil plane until a draw uses it (render/draw.cpp).
+    surface.lean_ok = LeanDepthKeyOn() && surface.format == plume::RenderFormat::D32_FLOAT_S8_UINT &&
+                      surface.samples == plume::RenderSampleCount::COUNT_1;
+    if (surface.lean_ok && Dmc4DepthLeanOn() &&
+        (!surface.lean_stencil_frame || TextureFrameLocked() - surface.lean_stencil_frame > kLeanStencilFrames))
+      surface.format = plume::RenderFormat::D32_FLOAT;
     // sasrt-nx (2026-11-11, port 75; its formats batch, row 26): only that format's line (D32F is not the depth
     // format either).
     if (surface.format == plume::RenderFormat::D24_UNORM_S8_UINT) {
@@ -2328,6 +2342,13 @@ void TransitionSurfaceSlowLocked(HostSurface *surface, plume::RenderTextureLayou
   surface->layout = layout;
 }
 
+bool LeanDepthKeyOn() {
+  static const bool on = IsDeko3D() && REXCVAR_GET(dmc4_depth_lean);
+  return on;
+}
+bool Dmc4DepthLeanOn() {
+  return LeanDepthKeyOn() && banjo::renut_gpu::g_ab_off.load(std::memory_order_relaxed) != 256;
+}
 void SwapDepthImageLocked(HostSurface &surface, DepthImage &image) {
   ++g_surface_epoch;
   std::swap(surface.texture, image.texture);

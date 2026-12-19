@@ -257,7 +257,7 @@ presses that answer the sign-in and storage boxes after START.
 | 52 vertex shaders did not compile | 8-bone skinning reads BLENDINDICES1, which had no input location | `RENUT_VERTEX_INPUT_BLENDINDICES1` (shader_common.h): location 26, COLOR2's, which no shader of this game reads |
 | Lines from 384 down dark | the game resolves each tile itself, through a temporary surface at EDRAM base 0 with a tile-local rectangle; D3D adds the tile's origin only when BeginTiling's own targets are bound | `dmc4_renut_tile_local_resolves` (hooks/draw.cpp) adds it |
 | Whole frames without the scene | the same EDRAM is drawn as 8_8_8_8 and read as 2_10_10_10_AS_16 | `asura_renut_view_sync_32bpp` on |
-| The same, less often | that temporary surface sits in a reused heap slot and its header was read when the render thread got to it | `banjo_renut_all_surface_headers` on, with `banjo_renut_chain_reuse` and `banjo_deko3d_scanout_handover` off, as the key asks |
+| The same, less often | that temporary surface sits in a reused heap slot and its header was read when the render thread got to it | `banjo_renut_all_surface_headers` on, with `banjo_renut_chain_reuse` and `banjo_deko3d_scanout_handover` off, as the key asks (both on again since 2026-12-19: 17 and 19) |
 | A clear a frame dropped (size guard) | small textures are cleared through a 4x view at half size: 256x1 becomes 128x0, and 0 wraps in the header's size word, which the console's GPU does not read | `SurfaceWidth` / `SurfaceHeight` (d3d.h) read the wrap as 1 |
 
 The runs behind rows 2-4 are one build with three settings (out/pc_runs/mA, mB, mC; matrix1.png).
@@ -413,7 +413,7 @@ rounding the proof said row 0 was not covered. One picture seemed to say the sam
 in the emulator too and in the first COLUMN as well, and no other console picture shows it: it is the game's own edge.
 
 Left over in play, a frame: 1 depth copy (B9AA0620 to B9AA04A0; a later draw writes that depth, so it is needed) and 1 colour copy into the displayed
-image (`banjo_deko3d_scanout_handover` would save it, but must stay off with `banjo_renut_all_surface_headers`). Before: shadow depth, scene depth twice,
+image (`banjo_deko3d_scanout_handover` saves it since section 19). Before: shadow depth, scene depth twice,
 scene colour, the post pass's colour and the displayed image. 3 view copies a frame are left out as well.
 
 Checked in the emulator (run cover4, every key on, played by hand: tutorial on, from the title to Mission 1's result screen): the cutscene that was
@@ -495,3 +495,37 @@ Long frames: the biggest are loads (1,163 and 835 ms at start-up, 461 ms twice).
 the background. No new error, no "hand-over lost".
 
 The user turned `four_core_mode` off in the menu; no effect while the game starts from the homebrew menu (cores 0 to 2 either way).
+
+## 19. GPU cuts for the heavy scenes: depth without stencil, and the display's picture (2026-12-19)
+
+In console run 6 the GPU limited 15 of 24 slow windows, most by 1 to 2 ms. In the 12 windows of 17 ms and more the scene's cost is spread over many
+materials (none over 0.91 ms a frame). Depth stood out: depth-only drawing 1.30 ms, depth resolves 1.28 (0.75 ms a megapixel, 2.5 times a blended colour
+pass).
+
+**Depth without its stencil plane (`dmc4_depth_lean`, on, A/B 256).** The game makes every depth buffer D24FS8. Here that is D32_FLOAT_S8_UINT, 8 bytes a
+sample; D32_FLOAT holds the same 32-bit depth in 4. Stencil is used by 0 draws in 9 of 10 captures, but by 18 of 331 in the cutscene after the rolling
+lesson, so the base's `renut_depth_float_no_stencil` would break that scene. This key leaves the plane out only while nothing uses it:
+
+- a target starts without it; the first draw with the stencil on gets the target made again with it, the depth copied, the stencil 0 (what the last clear
+  left: a clear to any other value brings the plane back too);
+- it stays for 120 frames after the last such draw, and goes at the next whole clear of depth and stencil, where nothing has to be copied;
+- the pipeline keys still say the format with stencil, as no deko3d pipeline depends on it: the recorded pipeline lists and the shader cache stay valid.
+
+Only on deko3d, only single-sample. The log has "depth without stencil" every 10 s and the first 16 draws that brought the plane back. WWE 2K14's port
+gained 1.5 to 2.5 ms from halving its depth format; what it gives here is NOT measured yet.
+
+**The displayed picture read from its target (`banjo_deko3d_scanout_handover`, now on, A/B 74).** It saves the one colour copy a frame into the displayed
+image. It was off because `banjo_renut_all_surface_headers` asks for that, but FrontBufferImageLocked reads only host images, no surface header.
+
+**Dropped: handing the restore pass's images back.** The pass that draws the kept scene back was thought to copy depth unchanged. A dump shows the colour
+identical (0 pixels differ) and the depth different in every pixel: x - x * 0.001, in every one of them. Only the colour could be handed back, and the
+effects drawn after it then need the texture to have its own copy, which takes the saving.
+
+**Checked in the emulator, played by hand.** Run lean1 (8 min): title, opening, sermon, the Move, Gun Attack, Jump and Side Roll lessons, and the cutscene
+after the rolling lesson: 747 stencil draws in 10 s, the plane back at 2 draws, 0 failed. Run lean2 (5 min): the settings of renut_gpu_ab.toml with 6 s
+halves through the title, the opening and the fight: all five targets switched. In both no wrong picture seen, 0 hand-overs lost, 0 shaders compiled, no
+new error. The pictures were looked at, not compared pixel by pixel with the old build. The emulator says nothing about speed.
+
+**The console comparison: renut_gpu_ab.toml** (configs/ in the package; copy it over dmc4.toml). 20 s halves: 256 and 74 as above, 257 Maxwell's tiled
+caching and 258 lazy depth decompression (both off; their OFF half turns them on), 1 the control. One cycle is 200 s, so it wants a heavy scene held for
+several minutes. The GPU time is in its "[renut A/B]" lines without `renut_gpu_profile`, which stays off as it adds GPU work.

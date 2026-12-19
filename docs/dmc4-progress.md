@@ -122,3 +122,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 2026-12-19 08:34-08:49 Console run 6 (the user's, handheld, profiler on): the fast draw path works: 29.0 to 21.3 us a draw on the render thread, which
   limits no slow window any more (run 5: 6). 65 of 89 windows at 58 fps or more. What is left is the GPU (15 windows) and loading: dmc4-notes.md 18.
   Shader cache 6: 4,915 variants, every recorded list covered, in to_sd; the card has NOT got it (nothing waits for it). Next: GPU time in the scene.
+- 2026-12-19 09:20-09:33 GPU cuts for the heavy scenes: depth buffers without a stencil plane until a draw uses it (`dmc4_depth_lean`), the displayed
+  picture read from its target (`banjo_deko3d_scanout_handover` on). Emulator runs lean1 and lean2 by hand: picture right, the cutscene after the rolling
+  lesson too, every switch toggled (dmc4-notes.md 19). to_sd has the new NRO (74,216,864 bytes, sha256 7390434876e6a265...) and configs/renut_gpu_ab.toml;
+  the card has NOT got them. No speed measured yet. Next, with the user's word: copy both, console run 7 with the comparison in the heavy fight.

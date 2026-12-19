@@ -4083,6 +4083,112 @@ void NoteDepthDirtyRect(HostSurface *d, const plume::RenderRect &host_scissor) {
 
 bool RestoreDepthFromColorLocked(HostSurface *depth, HostSurface *color);  // sasrt-nx (2026-10-20): below
 
+// dmc4-nx (2026-12-19, dmc4_depth_lean): the target's depth image made again in 'want', D32_FLOAT or D32_FLOAT_S8_UINT (the same
+// 32-bit depth, without or with a stencil plane). 'keep': what it holds is copied over, texel for texel, with the stencil 0: the
+// only value a target without the plane can stand for. False: nothing changed.
+uint64_t g_dmc4_lean[5] = {};  // made lean at a clear, made full at a clear, made full for a draw, could not, stencil draws
+bool Dmc4SetDepthFormatLocked(HostSurface *d, plume::RenderFormat want, bool keep) {
+  if (d->format == want)
+    return true;
+  if (!d->texture || !State().command_list)
+    return false;
+  if (d->handed)
+    DepthHandOverBeforeBindLocked(d, nullptr, 0);  // its resolves drawn out first
+  const uint32_t source = keep ? SurfaceSampleSlotLocked(d) : kInvalidDescriptor;
+  if (keep && source == kInvalidDescriptor)
+    return false;
+  const plume::RenderFormat old_format = d->format;
+  const uint64_t old_generation = d->generation;
+  const bool cleared = d->clear_generation == old_generation;
+  DepthImage image;
+  d->format = want;
+  if (!MakeDepthImageLocked(*d, image)) {
+    d->format = old_format;
+    return false;
+  }
+  SwapDepthImageLocked(*d, image);  // 'image': the old one now, with its views
+  image.format = old_format;
+  if (keep) {
+    plume::RenderFramebuffer *fb = GetFramebufferLocked(nullptr, 0, d);
+    bool ok = false;
+    if (fb) {
+      TransitionDepthImageLocked(image, plume::RenderTextureLayout::SHADER_READ);
+      TransitionSurfaceLocked(d, plume::RenderTextureLayout::DEPTH_WRITE);
+      plume::RenderCommandList *cmd = State().command_list;
+      cmd->setFramebuffer(fb);
+      // Depth 0 first, as dmc4_depth_overwrite: a pass that overwrites depth kept only what was nearer on the console.
+      cmd->clearDepthStencil(true, plume::RenderFormatIsStencil(want), 0.0f, 0u, nullptr, 0);
+      ok = UiDepthCopyLocked(fb, want, source, d->scale.Size(d->width), d->scale.Size(d->height));
+    }
+    g_bound.framebuffer = nullptr;
+    g_bound.pipeline = nullptr;
+    g_bound.layout = false;
+    g_bound.viewport_set = false, ++g_bound.viewport_serial;
+    if (!ok) {
+      d->format = old_format;
+      SwapDepthImageLocked(*d, image);
+      image.format = want;
+      RetireDepthImageLocked(image);
+      return false;
+    }
+    if (cleared)
+      d->clear_generation = d->generation;  // it holds what it held
+  }
+  RetireDepthImageLocked(image);
+  return true;
+}
+void Dmc4LeanReport() {
+  static auto next = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  const auto now = std::chrono::steady_clock::now();
+  if (now < next)
+    return;
+  next = now + std::chrono::seconds(10);
+  RGPU_INFO("[renut] depth without stencil (dmc4_depth_lean, A/B 256), 10 s: {} targets made so at a clear; the stencil plane back "
+            "for {} at a clear and {} at a draw ({} could not); {} draws used stencil",
+            g_dmc4_lean[0], g_dmc4_lean[1], g_dmc4_lean[2], g_dmc4_lean[3], g_dmc4_lean[4]);
+  std::fill(std::begin(g_dmc4_lean), std::end(g_dmc4_lean), 0);
+}
+// Before a draw binds its targets: one with the stencil on (RB_DEPTHCONTROL bit 0) gets the plane.
+[[gnu::noinline, gnu::cold]] void Dmc4StencilDrawLocked(HostSurface *d, u32 depth_control, u32 stencil_ref_mask) {
+  ++g_dmc4_lean[4];
+  d->lean_stencil_frame = std::max<uint64_t>(TextureFrameLocked(), 1);
+  if (d->format != plume::RenderFormat::D32_FLOAT)
+    return;
+  const bool ok = Dmc4SetDepthFormatLocked(d, plume::RenderFormat::D32_FLOAT_S8_UINT, true);
+  ++g_dmc4_lean[ok ? 2 : 3];
+  static u32 logged = 0;
+  if (LogLimited(logged, 16))
+    RGPU_INFO("[renut] dmc4_depth_lean: a draw uses stencil on {:08X} {}x{} (depth control {:08X}, reference and masks {:08X}): {}",
+              d->guest_va, d->width, d->height, depth_control, stencil_ref_mask,
+              ok ? "the plane is back, the depth copied" : "THE PLANE COULD NOT BE MADE");
+}
+[[gnu::always_inline]] inline void Dmc4StencilBeforeDrawLocked(const Targets &t, const GuestDevice &device) {
+  if (!t.depth || !t.depth->lean_ok)
+    return;
+  const u32 dc = u32(device.dev().m_ControlPacket.DepthControl);
+  if (dc & 1u) [[unlikely]]
+    Dmc4StencilDrawLocked(t.depth, dc, u32(device.dev().m_ValuesPacket.StencilRefMask));
+}
+// Before a clear binds its targets (after its hand-overs): a whole clear of depth and stencil replaces everything the target
+// holds, so the format may change there with nothing to copy. A stencil cleared to anything but 0 needs the plane.
+void Dmc4LeanBeforeClearLocked(HostSurface *d, const plume::RenderRect &rect, u32 flags, u32 stencil) {
+  if (!d || !d->lean_ok || !(flags & 0x20u))
+    return;
+  Dmc4LeanReport();
+  const bool whole = (flags & 0x10u) && rect.left <= 0 && rect.top <= 0 && rect.right >= int32_t(d->width) &&
+                     rect.bottom >= int32_t(d->height);
+  const uint64_t frame = std::max<uint64_t>(TextureFrameLocked(), 1);
+  if (stencil & 0xFFu)
+    d->lean_stencil_frame = frame;
+  const bool full = (stencil & 0xFFu) || !Dmc4DepthLeanOn() ||
+                    (d->lean_stencil_frame && frame - d->lean_stencil_frame <= kLeanStencilFrames);
+  const plume::RenderFormat want = full ? plume::RenderFormat::D32_FLOAT_S8_UINT : plume::RenderFormat::D32_FLOAT;
+  if (d->format == want || (!whole && !(stencil & 0xFFu)))
+    return;
+  const bool ok = Dmc4SetDepthFormatLocked(d, want, !whole);
+  ++g_dmc4_lean[!ok ? 3 : full ? 1 : 0];
+}
+
 // blur-nx (2026-11-13, #55): GatherTargets on the target words (draw.h kResolveTargetWords: the four render targets,
 // then the depth-stencil surface), as a queued clear keeps them.
 bool GatherTargetsWords(const u32 *words, Targets &t);
@@ -13808,7 +13914,7 @@ PipelineKey MakeKey(const GuestDevice &device, const ShaderRecord *vs, const Sha
       key.reserved |= ((t.colors[i]->color_info_word >> 20) & 0x3Fu) << (8 + 6 * i);
     }
   }
-  key.depth_format = t.depth ? t.depth->format : plume::RenderFormat::UNKNOWN;
+  key.depth_format = t.depth ? KeyDepthFormat(*t.depth) : plume::RenderFormat::UNKNOWN;  // dmc4-nx: dmc4_depth_lean
   const HostSurface *first = t.color_count ? t.colors[0] : t.depth;
   key.samples = uint32_t(first->samples);
   const d3d::ControlPacket &cp = dev.m_ControlPacket;
@@ -16582,7 +16688,7 @@ void SasrtWarnStencilOnD32f(const HostSurface *d, bool clear = false, bool first
                 clear ? "cleared" : "used by a draw", d->guest_va, d->width, d->height,
                 GpuTextureFormatName(d->format_word), int(d->format));
   }
-  if (d && d->depth && d->format == plume::RenderFormat::D32_FLOAT) {
+  if (d && d->depth && !d->lean_ok && d->format == plume::RenderFormat::D32_FLOAT) {
     static uint32_t logged = 0;
     if (logged++ < 16)
       RGPU_WARN("[sasrt] stencil on a depth target without stencil: {:08X} {}x{} (renut_depth_float_no_stencil)",
@@ -17437,7 +17543,7 @@ uint64_t RenderStateIdLocked(const u32 rs[20], const Targets &t) {
   sig[0] = t.color_count | (t.depth || t.depth_dropped ? 0x100u : 0u);
   for (u32 i = 0; i < t.color_count && i < 4; ++i)
     sig[1 + i] = u32(t.colors[i]->format);
-  sig[5] = t.depth ? u32(t.depth->format) : u32(plume::RenderFormat::UNKNOWN);
+  sig[5] = t.depth ? u32(KeyDepthFormat(*t.depth)) : u32(plume::RenderFormat::UNKNOWN);  // dmc4-nx
   const HostSurface *first = t.color_count ? t.colors[0] : t.depth;
   sig[6] = first ? u32(first->samples) : 0u;
   // renut-ultimate (hardening, found by the asura-nx and deadpool-nx audits): MakeKey reads each colour target's
@@ -18932,6 +19038,7 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
     }
   }
   const Targets &targets = targets_changed ? gathered : f.targets;
+  Dmc4StencilBeforeDrawLocked(targets, device);  // dmc4-nx (dmc4_depth_lean)
   // pgr4-nx (2026-12-08, renut_kept_targets_unhanded, A/B 533): the draw before's targets, seen holding no hand-over at
   // this generation: none of the tests below that read their 'handed' counts can find one.
   const bool unhanded = !targets_changed && f.handed_none_gen == g_handed_gen && KeptTargetsUnhandedOn();
@@ -24597,6 +24704,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
     targets.depth = nullptr;
     targets.depth_dropped = true;
   }
+  Dmc4StencilBeforeDrawLocked(targets, device);  // dmc4-nx (dmc4_depth_lean)
   // banjo-nx (2026-10-20, NOT exact, banjo_renut_fur_shells = N > 1, the user's call): the fur family's meshes are drawn
   // once a shell, shell by shell (each shell draws every part of the body: RenderDoc of Ryujinx shows the same four
   // parts repeating); of each part's draws in a frame (the same shaders and index range) every Nth is drawn, the first
@@ -27535,6 +27643,7 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
     if (clear_t.colors[i]->handed) [[unlikely]]
       DepthHandOverBeforeBindLocked(clear_t.colors[i], &rect, (flags >> i) & 1u);
   }
+  Dmc4LeanBeforeClearLocked(clear_t.depth, rect, flags, stencil);  // dmc4-nx (dmc4_depth_lean)
   if (clear_t.depth && (flags & 0x20)) {  // sasrt-nx's SasrtWarnStencilOnD32f inside it (rr6-nx, 2026-11-09)
     const bool first_stencil = !clear_t.depth->stencil_used;  // sasrt-nx (2026-11-11, port 75; renut_diag_formats)
     clear_t.depth->stencil_used = true;
@@ -27617,6 +27726,7 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
   if (t.depth && (flags & 0x30)) {
     HostSurface *d = t.depth;
     const bool zc = (flags & 0x10) != 0, sc = (flags & 0x20) != 0;
+    const bool sc_host = sc && plume::RenderFormatIsStencil(d->format);  // dmc4-nx: no plane, nothing to clear
     const bool is_whole = whole(d);
     const bool same = is_whole && d->clear_generation == d->generation && d->clear_writes == d->writes;
     // Only when every plane cleared (depth and/or stencil) is known to hold that value.
@@ -27642,10 +27752,10 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
               std::min<int32_t>(int32_t(d->height), d->depth_dirty_y2 + 4);
           const plume::RenderRect dirty_host =
               ScaleRect(plume::RenderRect(gx1, gy1, gx2, gy2), t.scale);
-          cmd->clearDepthStencil(zc, sc, depth, stencil & 0xFF, &dirty_host, 1);
+          cmd->clearDepthStencil(zc, sc_host, depth, stencil & 0xFF, &dirty_host, 1);
         }
       } else {
-        cmd->clearDepthStencil(zc, sc, depth, stencil & 0xFF, &host_rect, 1);
+        cmd->clearDepthStencil(zc, sc_host, depth, stencil & 0xFF, &host_rect, 1);
       }
       d->depth_dirty_tracked = true;
       d->depth_dirty_x1 = INT32_MAX;
@@ -27653,7 +27763,7 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
       d->depth_dirty_x2 = 0;
       d->depth_dirty_y2 = 0;
     } else {
-      cmd->clearDepthStencil(zc, sc, depth, stencil & 0xFF, &host_rect, 1);
+      cmd->clearDepthStencil(zc, sc_host, depth, stencil & 0xFF, &host_rect, 1);
       if (AsuraShadowDirtyRectOn())
         d->depth_dirty_tracked = false;
     }

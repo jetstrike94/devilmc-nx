@@ -627,8 +627,9 @@ REXCVAR_DEFINE_BOOL(banjo_deko3d_color_handover, true, "Banjo/Enhancements",
                     "all), and at the target's next whole clear the texture takes that image and the target another. "
                     "Kameo's 512x512 render-to-texture loop, resolve-and-clear 12 times a frame, is never copied. Every "
                     "texel is the one the copy would write: same pixels. About 20 MB of GPU memory more");
-// dmc4-nx (2026-12-18): off, with banjo_renut_all_surface_headers on (render/surfaces.cpp).
-REXCVAR_DEFINE_BOOL(banjo_deko3d_scanout_handover, false, "Banjo/Enhancements",
+// dmc4-nx (2026-12-19): on. It was off with banjo_renut_all_surface_headers (port 174's pairing), but FrontBufferImageLocked reads
+// only the host images (the target's or the one the texture took), no surface header: nothing for that key to disagree with.
+REXCVAR_DEFINE_BOOL(banjo_deko3d_scanout_handover, true, "Banjo/Enhancements",
                     "deko3d renderer: the frame's last resolve, left in the target's image (banjo_deko3d_color_handover), "
                     "is scanned out from there, not copied first. Same pixels");
 REXCVAR_DEFINE_BOOL(banjo_deko3d_depth_handover_sampled, true, "Banjo/Enhancements",
@@ -1448,6 +1449,10 @@ const char *AbName(int target) {
   // kameo-nx (2026-11-03): the GPU round (docs/kameo-notes.md).
   case 73: return "colour resolves left in the target's image (banjo_deko3d_color_handover)";
   case 74: return "the frame's last resolve scanned out from the target's image (banjo_deko3d_scanout_handover)";
+  // dmc4-nx (2026-12-19): 257 and 258 are modes that are off: their OFF half turns them on.
+  case 256: return "depth targets without a stencil plane while no draw uses it (dmc4_depth_lean)";
+  case 257: return "nothing (its OFF half runs with Maxwell's tiled caching, sasrt_gpu_tiled_cache)";
+  case 258: return "nothing (its OFF half runs with lazy depth decompression, sasrt_gpu_lazy_depth_resolve)";
   case 75: return "a depth resolve sampled from the depth target a draw only tests (banjo_deko3d_depth_handover_sampled)";
   case 76: return "a sampled depth target left in the read layout for draws that do not write it (banjo_deko3d_depth_read_layout)";
   case 77: return "a resolve that draws nothing leaves the targets bound (banjo_deko3d_resolve_keeps_target)";
