@@ -119,3 +119,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 08:24 (the user's word, "Yes, copy them") The NRO (74,212,768 bytes) and the shader cache (19,353,900 bytes) put on the card and read back, byte for byte
   the same. The cache is cache 5 with the card's own: 4,887 variants (the card had compiled 4 that cache 5 lacked); to_sd has the same file. The card's
   cache from before is in out/console/run5_final. Its dmc4.toml was left alone: the GPU profiler is still on. Console run 6 is the user's to play.
+- 2026-12-19 08:34-08:49 Console run 6 (the user's, handheld, profiler on): the fast draw path works: 29.0 to 21.3 us a draw on the render thread, which
+  limits no slow window any more (run 5: 6). 65 of 89 windows at 58 fps or more. What is left is the GPU (15 windows) and loading: dmc4-notes.md 18.
+  Shader cache 6: 4,915 variants, every recorded list covered, in to_sd; the card has NOT got it (nothing waits for it). Next: GPU time in the scene.

@@ -468,3 +468,30 @@ and audio go to core 3; the game's threads stay on 0 to 2. Horizon uses part of 
 ### The user's answers after run 5
 
 The Brightness row works; the white flashes of the Devil Bringer cutscene are the game's own design, leave them; no stutter seen.
+
+## 18. Console run 6: what the fast draw path saves (2026-12-19)
+
+The user's run, handheld, the profiler on, 15 minutes, the build of section 17 (a8520c62) against run 5 (the build of section 16). Not the same play, so the
+cost per draw is the fair figure (out/per_draw.py):
+
+| | run 5 | run 6 |
+|---|---|---|
+| draws the fast way / the long way | 0 / all | 17,247,306 / 1 |
+| render thread, us a draw (reports of 100 draws a frame or more) | 29.0 | 21.3 |
+| the same at 750 draws a frame or more | 22.3 (825 draws, 18.4 ms) | 16.0 (954 draws, 15.3 ms) |
+| 10 s reports with the render thread over 16.7 ms | 7 | 0 |
+| 10 s windows at 58 fps or more | 59 of 90 | 65 of 89 |
+| windows under 58 by limit: GPU / render thread / loading and other | 17 / 6 / 8 | 15 / 0 / 9 |
+| frames over 40 ms | 77 | 68 |
+
+The render thread is no longer what holds a slow window. It is still close in the fullest scene (08:48, 1,037 to 1,075 draws a frame: render thread 15.8
+to 16.6 ms, GPU 17.4 to 17.9, 55 fps): there both have to come down.
+
+Left: the GPU, 16 to 20.7 ms in 15 windows (47.7 to 57.3 fps). In the 6 heaviest profile blocks (19.3 ms): the 1280x720 scene 12.3, depth-only at 1280x720
+1.2, colour resolves 1.0, 640x360 post-processing 1.0, depth resolves 0.9, shadow maps 0.9. Copying is now 2.1 ms of it (run 4: 5.3), so the next cuts are
+in the scene's own drawing. Most windows need 1 to 2 ms less, the worst about 4.
+
+Long frames: the biggest are loads (1,163 and 835 ms at start-up, 461 ms twice). No draw waited for a shader; 6 variants not in the cache were compiled in
+the background. No new error, no "hand-over lost".
+
+The user turned `four_core_mode` off in the menu; no effect while the game starts from the homebrew menu (cores 0 to 2 either way).
