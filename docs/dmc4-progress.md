@@ -134,3 +134,9 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   CPU side's reserve: the 2048x2048 depth target (32 MB) could not be made 8 times in 0.13 s, then the memory emergency freed some; again without that error
   at 09:15:44. The new build's depth target is 16 MB there, which delays this and does not cure it. Find why they are kept (a new destination a room?).
   **Open: 313 shaders compiled in play** (new scenes): the next shader cache from run7's pipeline_list.bin, merged with the card's own cache.
+- The pile-up of resolve targets: found and fixed (`dmc4_release_dead_resolves`, on; notes section 20). Emulator run dead1, by hand: 88 MB after 8 minutes
+  (305 MB before). NOT run on the console yet.
+- **Open: occasional black flicker** (the user, console run 8, 09:54, the GPU comparison build; Mission 2, the view over the street under the bridge with
+  the burning cars). 167 screenshots (one every 1.3 to 1.5 s, 09:54 to 10:00) show only the black smoke moving: too slow for a flicker of a frame or two.
+  Next: the Switch's own 30 s video, and the run's log. Suspects: the comparison's targets 256, 257, 74, 258 switch every 20 s. The screenshots add
+  load, so leave 09:54 to 10:00 out of the run's A/B numbers.

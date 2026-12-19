@@ -209,6 +209,9 @@ struct HostTexture {
   // which has its generation and writes since), or in 'held' (that image, taken at the target's next whole clear;
   // held_current). 'held' stays as the image the target takes at the clear after.
   HostSurface *handed_from = nullptr;
+  // dmc4-nx (2026-12-19, dmc4_release_dead_resolves): CPU writes to its pages found from this card interval on are newer than
+  // the last time its header was seen to stand (a resolve destination; UINT64_MAX: not looked at yet).
+  uint64_t dmc4_baseline = UINT64_MAX;
   uint64_t handed_generation = 0;
   uint64_t handed_writes = 0;
   std::shared_ptr<DepthImage> held;

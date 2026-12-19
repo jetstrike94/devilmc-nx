@@ -529,3 +529,29 @@ new error. The pictures were looked at, not compared pixel by pixel with the old
 **The console comparison: renut_gpu_ab.toml** (configs/ in the package; copy it over dmc4.toml). 20 s halves: 256 and 74 as above, 257 Maxwell's tiled
 caching and 258 lazy depth decompression (both off; their OFF half turns them on), 1 the control. One cycle is 200 s, so it wants a heavy scene held for
 several minutes. The GPU time is in its "[renut A/B]" lines without `renut_gpu_profile`, which stays off as it adds GPU work.
+
+## 20. Resolve destinations the game has freed are released (2026-12-19)
+
+In console run 7 the host textures of resolve destinations went from 31 (74 MB) to 408 (515 MB) in 24 minutes and never down, until a 32 MB depth target
+could not be made.
+
+**Why they stayed.** The game builds its texture headers itself, in memory of its own heap, and frees them there. D3D is never told
+(D3DResource_Destroy), no memory goes back to the system, and `banjo_renut_keep_gpu_written` keeps every GPU-written texture from the idle and cold
+releases. So each scene's destinations stayed until the game ended.
+
+**The fix (`dmc4_release_dead_resolves`, on).** A destination goes only when all of this holds:
+
+- its guest header no longer describes it;
+- nothing bound it or resolved into it for 600 frames (reads through another texture, its depth words or its stacked slices count as uses: they did not
+  mark it before);
+- its memory is another's: the CPU wrote an inner page of it since its header was last seen, or a newer destination lies over one.
+
+The console's own memory no longer holds the old picture then, so no read can want it. At most 4 are looked at a frame, one round every 120 frames. The
+log has "resolve destinations (dmc4_release_dead_resolves)" every 10 s and the first 24 releases one by one. It needs the store cards.
+
+**Checked in the emulator, played by hand** (run dead1, 8 min, the route of lean1: title, opening, sermon, all four lessons, the cutscene after the
+rolling lesson, the start of the melee lesson). Destinations: 36 with 88 MB at the end, against 98 with 305 MB in lean1; the cutscene's 82 MB went after
+it. 52 released. No wrong picture seen, no new error. About 12 small ones (0.6 MB together) stay because nothing has come over them yet.
+
+**Not shown by the emulator:** SASRT's port once hung the console's GPU with releases of idle textures, cause not found. This release is rarer and waits
+600 frames, but a console run has to confirm it. `dmc4_release_dead_resolves = false` brings the old behaviour back.

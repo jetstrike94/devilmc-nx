@@ -2508,10 +2508,166 @@ uint64_t g_texture_epoch = 1;  // banjo-nx (2026-10-19, CPU proposal 2)
 uint64_t g_layout_epoch = 1;   // banjo-nx (2026-10-26): see textures.h
 uint64_t g_depth_epoch = 1;    // banjo-nx (2026-10-19, render-thread proposal 3)
 
+// dmc4-nx (2026-12-19, dmc4_release_dead_resolves): the game makes its texture headers itself, in memory of its own heap, and
+// frees them there: D3D is never told (D3DResource_Destroy), no memory goes back to the system (ReleaseHostTexturesInMemoryLocked)
+// and banjo_renut_keep_gpu_written keeps what only the GPU has. So every stage's resolve destinations stayed: 31 (74 MB) to 408
+// (515 MB) in 24 minutes of play (console run 7), until a 32 MB target could not be made.
+// A destination is dead when its header no longer describes it, nothing bound it (its aliases count) or resolved into it for
+// kDeadIdleFrames, and its memory is another's: a page of it written by the CPU since, or a newer destination over it. The
+// console's memory no longer holds what it held, so no read can want it.
+// The cards tell when a write was FOUND, not when it was made, so each destination has a baseline: an interval up to which the
+// writes to its pages were collected, taken when first seen and again at every look while its header stands.
+REXCVAR_DEFINE_BOOL(dmc4_release_dead_resolves, true, "DMC4/Renderer",
+                    "Release the host textures of resolve destinations the game has freed: their header is gone, their memory "
+                    "was written or resolved into by something else since, and nothing used them for 600 frames. The same "
+                    "pixels. false: kept until the game ends, as before. Read at start")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+namespace {
+uint64_t HostTextureBytes(const HostTexture &t);  // below
+constexpr uint64_t kDeadIdleFrames = 600;
+constexpr uint64_t kDeadRoundFrames = 120;  // from the start of one look at all of them to the next
+constexpr size_t kDeadPerFrame = 4;
+
+// The pages of 't' no other allocation shares and whose cards are its own: without the first one of each range (a look at a
+// page's card takes the page before it in) and without a last part of a page.
+bool Dmc4InnerPages(const HostTexture &t, u32 i, u32 &first, u32 &count) {
+  const u32 pages = t.sample_sizes[i] >> 12;
+  if (!t.sample_pages[i] || pages < 2)
+    return false;
+  first = t.sample_pages[i] + 1;
+  count = pages - 1;
+  return true;
+}
+
+bool Dmc4InnerClean(const HostTexture &t, uint64_t since) {
+  bool clean = true;
+  u32 first, count;
+  for (u32 i = 0; i < 2; ++i)
+    if (Dmc4InnerPages(t, i, first, count))
+      clean &= GuestRangeCardsClean(GuestPhysicalPtr<const u8>(first << 12), size_t(count) << 12, since);
+  return clean;
+}
+
+// A destination used after 't' was, over one of its inner pages.
+bool Dmc4ResolvedOver(const HostTexture &t) {
+  for (const auto &[va, o] : g_textures) {
+    if (!o || o.get() == &t || !o->render_target || !o->sample_known || o->used_frame <= t.used_frame)
+      continue;
+    for (u32 i = 0; i < 2; ++i) {
+      u32 first, count;
+      if (!Dmc4InnerPages(t, i, first, count))
+        continue;
+      for (u32 k = 0; k < 2; ++k) {
+        const u32 pages = (o->sample_sizes[k] + 0xFFFu) >> 12;
+        if (o->sample_pages[k] && pages && o->sample_pages[k] < first + count && first < o->sample_pages[k] + pages)
+          return true;
+      }
+    }
+  }
+  return false;
+}
+
+struct Dmc4DeadCounts {
+  uint32_t header = 0, header_idle = 0, header_idle_rewritten = 0, gone = 0, gone_idle = 0, gone_idle_kept = 0;
+  uint64_t kept_bytes = 0;
+};
+
+void Dmc4LookAtResolveLocked(u32 va, Dmc4DeadCounts &n, uint32_t &released, uint64_t &released_bytes) {
+  const auto it = g_textures.find(va);
+  if (it == g_textures.end() || !it->second)
+    return;
+  HostTexture &t = *it->second;
+  if (!t.render_target || !t.gpu_written || !t.texture)
+    return;
+  TextureFetch made;
+  std::memcpy(made.dword, t.desc, sizeof(t.desc));
+  KnowGuestExtent(made, t);  // it depends on t.desc's bits only
+  bool stands = false;
+  if (const auto *header = GuestPtr<const d3d::BaseTexture>(va)) {
+    u32 desc[6];
+    MaskedDesc(TextureFetch::FromHeader(header->Format), desc);
+    stands = std::memcmp(desc, t.desc, sizeof(desc)) == 0;
+  }
+  const bool idle = g_frame - t.used_frame >= kDeadIdleFrames;
+  const bool first = t.dmc4_baseline == UINT64_MAX;
+  const bool clean = Dmc4InnerClean(t, first ? 0 : t.dmc4_baseline);
+  if (stands || first) {
+    n.header += stands;
+    n.header_idle += stands && idle;
+    n.header_idle_rewritten += stands && idle && !first && !clean;
+    n.gone += !stands;
+    t.dmc4_baseline = CardsInterval() + 1;
+    return;
+  }
+  ++n.gone;
+  if (!idle)
+    return;
+  ++n.gone_idle;
+  const uint64_t bytes = HostTextureBytes(t);
+  const bool over = clean && Dmc4ResolvedOver(t);
+  if (clean && !over) {
+    ++n.gone_idle_kept;
+    n.kept_bytes += bytes;
+    return;
+  }
+  static uint32_t logged = 0;
+  if (logged++ < 24)
+    RGPU_INFO("[renut] dmc4_release_dead_resolves: {:08X} ({}x{}x{} format {}, {} KB) released: its header is gone, its memory {}, "
+              "unused for {} frames",
+              va, t.width, t.height, t.depth, u32(t.guest_format), bytes >> 10,
+              clean ? "a newer destination's" : "written since", g_frame - t.used_frame);
+  ++released;
+  released_bytes += bytes;
+  ReleaseHostTextureLocked(va);
+}
+
+// Once a frame: a few of them.
+void Dmc4DeadResolvesStepLocked() {
+  static const bool on = REXCVAR_GET(dmc4_release_dead_resolves);
+  if (!on || !banjo::renut_gpu::StoreCardsOn())
+    return;
+  static std::vector<u32> round;
+  static size_t at = 0;
+  static uint64_t next_round = 0;
+  static Dmc4DeadCounts counts;
+  static uint32_t released = 0;
+  static uint64_t released_bytes = 0, released_all = 0;
+  static auto next_report = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  if (at >= round.size()) {
+    if (g_frame < next_round)
+      return;
+    const auto now = std::chrono::steady_clock::now();
+    if (!round.empty() && now >= next_report) {
+      next_report = now + std::chrono::seconds(10);
+      released_all += released;
+      RGPU_INFO("[renut] resolve destinations (dmc4_release_dead_resolves): {} with their header ({} unused for {} frames, {} of "
+                "them written by the CPU), {} without ({} unused, {} of them kept, {:.1f} MB: nothing over them yet); {} released "
+                "({:.1f} MB), {} so far",
+                counts.header, counts.header_idle, kDeadIdleFrames, counts.header_idle_rewritten, counts.gone, counts.gone_idle,
+                counts.gone_idle_kept, double(counts.kept_bytes) / 1048576.0, released, double(released_bytes) / 1048576.0,
+                released_all);
+      released = 0;
+      released_bytes = 0;
+    }
+    next_round = g_frame + kDeadRoundFrames;
+    counts = {};
+    round.clear();
+    at = 0;
+    for (const auto &[va, t] : g_textures)
+      if (t && t->render_target && !(va & 3))
+        round.push_back(va);
+    return;
+  }
+  for (size_t n = 0; n < kDeadPerFrame && at < round.size(); ++n)
+    Dmc4LookAtResolveLocked(round[at++], counts, released, released_bytes);
+}
+}  // namespace
+
 void AdvanceTextureFrameLocked() {
   ++g_frame;
   g_texture_frame = g_frame;
   ApplyUnlocksLocked();
+  Dmc4DeadResolvesStepLocked();  // dmc4-nx
   if (g_frame % kEvictCheckFrames == 0)
     EvictIdleTexturesLocked();
   // banjo-nx: banjo_renut_memory_policy. Every kColdCheckFrames frames, and under pressure every second.
@@ -3101,6 +3257,7 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
   // at the resolve's scale; guest data is at the guest size.
   HostTexture *depth_source = !(slot && slot->gpu_written) ? DepthWordsSource(fetch) : nullptr;
   if (depth_source) {
+    depth_source->used_frame = g_frame;  // dmc4-nx (dmc4_release_dead_resolves): read through this one
     EnsureDepthWordsLocked(*depth_source);  // banjo-nx (banjo_renut_depth_words_lazy)
     if (fx)
       fx->depth_source = true;  // banjo-nx (2026-10-19, render-thread proposal 3)
@@ -3111,8 +3268,10 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
   HostTexture *stacked_source = AsuraStackedResolveAliasOn() && !depth_source && !(slot && slot->gpu_written)
                                     ? StackedResolveSource(fetch)
                                     : nullptr;
-  if (stacked_source)
+  if (stacked_source) {
     stacked_source->has_stacked_alias = true;
+    stacked_source->used_frame = g_frame;  // dmc4-nx (dmc4_release_dead_resolves)
+  }
   const RenderScale scale = depth_source     ? depth_source->scale
                             : stacked_source ? stacked_source->scale
                                              : RenderScale{};
