@@ -140,3 +140,9 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   the burning cars). 167 screenshots (one every 1.3 to 1.5 s, 09:54 to 10:00) show only the black smoke moving: too slow for a flicker of a frame or two.
   Next: the Switch's own 30 s video, and the run's log. Suspects: the comparison's targets 256, 257, 74, 258 switch every 20 s. The screenshots add
   load, so leave 09:54 to 10:00 out of the run's A/B numbers.
+- **The flicker caught** (the user's 10 s Album video, 10:01:09, read frame by frame with out/mp4frames.py and out/video_flicker.py): 4 of 588 frames (128,
+  196, 398 and 569; the overlay's clock says 10:01:01, :02, :05 and :08) have NO 3D scene, pure black, each for one frame, with the mini-map drawn as usual;
+  the frames around them are right. So the display works and the scene is lost before the last pass. Cause NOT known. Lead: the same symptom as "Whole
+  frames without the scene" of notes section 10 (an EDRAM view or a surface header read late). Two of the settings changed since then: banjo_renut_chain_reuse
+  (since the fast-path build) and banjo_deko3d_scanout_handover (this build). Also open: the comparison's own switches (256, 257, 74, 258). Stencil was used
+  only by the cutscene in the emulator runs, so the depth rebuild is an unlikely cause. Next: this run's log, against those times; then one switch at a time.
