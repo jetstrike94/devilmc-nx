@@ -583,7 +583,8 @@ std::vector<Setting> MakeSettings(const std::string& file) {
        C("1600x900", "900", "900"), C("1664x936", "936", "936"), C("1728x972", "972", "972"),
        C("1792x1008", "1008", "1008"), C("1920x1080", "1080", "1080")},
       5, Tr(H_DOCKED));
-  add(T_DYN_DOCKED, "banjo_renut_dynamic_resolution_docked", false, on_off(), 0,
+  add(T_DYN_DOCKED, "banjo_renut_dynamic_resolution_docked", false, on_off(), 1,  // dmc4-nx: off
+     
       TrDD(H_DYN_DOCKED, lines("banjo_renut_dynamic_docked_low"), lines("banjo_renut_dynamic_docked_high")));
   // ssasr-nx (2026-11-28, the user: "could we also add an option in the games config in game menu to adjust the gamma
   // or something like that because it's so bright"): ssasr_brightness (present.cpp), -5 darker to +3 brighter, live.
@@ -604,8 +605,8 @@ std::vector<Setting> MakeSettings(const std::string& file) {
   // default (the base's banjo_renut_smaa); a build without the keys keeps the SMAA row.
   if (rex::cvar::GetFlagInfo("renut_aa_handheld") && rex::cvar::GetFlagInfo("renut_aa_docked")) {
     const auto aa = [] { return std::vector<Choice>{Q(Tr(C_OFF), "Off"), Q("SMAA", "SMAA"), Q("FXAA", "FXAA")}; };
-    add(T_AA_HANDHELD, "renut_aa_handheld", false, aa(), 1, Tr(H_AA_HANDHELD));
-    add(T_AA_DOCKED, "renut_aa_docked", false, aa(), 1, Tr(H_AA_DOCKED));
+    add(T_AA_HANDHELD, "renut_aa_handheld", false, aa(), 0, Tr(H_AA_HANDHELD));  // dmc4-nx: 0, off
+    add(T_AA_DOCKED, "renut_aa_docked", false, aa(), 0, Tr(H_AA_DOCKED));
     add(T_UPSCALE, "banjo_renut_upscale_filter", false,
         {C("Nearest", "3", "3"), C("Bilinear", "0", "0"), C("FSR Full", "2", "2"), C("FSR Lite", "5", "5")}, 1,
         Tr(H_UPSCALE));

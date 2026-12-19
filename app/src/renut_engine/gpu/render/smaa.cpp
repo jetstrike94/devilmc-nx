@@ -650,6 +650,8 @@ void WriteCompare(uint64_t frame) {
 
 }  // namespace
 
+bool SmaaAfterLearned() { return banjo::renut_gpu::SmaaOn() && !g_smaa.failed; }  // dmc4-nx
+
 bool SmaaAfterPs(uint64_t ps_hash) {
   return banjo::renut_gpu::SmaaOn() && !g_smaa.failed && (CompositePs(ps_hash) || SmaaOnlyCompositePs(ps_hash));
 }

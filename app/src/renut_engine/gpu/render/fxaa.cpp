@@ -314,6 +314,8 @@ plume::RenderPipeline *FxaaFullPipelineLocked(plume::RenderFormat format) {
   return Pipeline(s, format, 0u);
 }
 
+bool FxaaAfterLearned() { return banjo::renut_gpu::FxaaOn() && !g_fxaa.failed; }  // dmc4-nx
+
 bool FxaaAfterPs(uint64_t ps_hash) {
   return banjo::renut_gpu::FxaaOn() && !g_fxaa.failed && (CompositePs(ps_hash) || SmaaOnlyCompositePs(ps_hash));
 }

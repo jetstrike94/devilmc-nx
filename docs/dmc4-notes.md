@@ -623,3 +623,36 @@ the block is off. Without the three passes the frame still takes 13 to 19 ms, so
 to 80 % of a core, the game's helper threads and the XMA decoder rise with it, all threads together 250 % of 300 %.
 
 Hitches: the two of 0.46 s (11:40, 11:41) are at loads of room st004 from the card. Five shaders compiled, no draw waited for one.
+
+## 23. The menu's resolution, dynamic resolution, upscaling and anti-aliasing rows (NOT exact; all off by default)
+
+They did nothing here before: the base finds the draw that finishes the 3D image by its pixel shader (banjo_renut_smaa_after_ps, another game's), and
+this game ends its frame with another shader in each room and cutscene. Now the renderer learns it (key `dmc4_learn_composite`, on;
+render/dmc4_composite.h, `LearnedCompositeLocked` in render/draw.cpp):
+
+- A pass counts when it is one rectangle (primitive 8, 3 vertices) into the one 8-bit 1280x720 single-sampled target, all channels, without blending or
+  a depth test, and reads a 1280x720 texture the GPU resolved into (`HostTexture::render_target`). A film or a 2D menu has none, so it stays at the
+  display's size.
+- The last such pass of a frame (its shader, and which of that shader's draws) is kept for 30 frames. The first pass of a frame that is one of those kept
+  is taken as the end of the 3D. Too early costs a little GPU time, the picture is the same; a miss draws one frame's HUD at the 3D's size.
+- With the 3D at the display's size, dynamic resolution off and anti-aliasing off (the defaults), none of it runs.
+
+First version's fault, found with a RenderDoc capture of the plaza: it tested `HostTexture::resolves`, which only counts depth resolves, so menus
+and cutscenes worked and the rooms did not.
+
+| Emulator run (Mission 2: menus, two cutscenes, the plaza, a fight, the pause menu) | Result |
+|---|---|
+| 540 lines fixed, bilinear | the 3D 960x540, the HUD 1280x720; the last pass known in time in 4,609 of 4,614 frames |
+| dynamic, a step every 4 s, 540 to 720 | every step drawn; 2,836 of 2,840 |
+| 540 lines, FSR 1 Lite and FXAA | right |
+| the defaults (docked, 1920x1080) | right; 0 passes learned in 3,600 frames, 0 pictures scaled |
+
+The pictures were looked at once a second, so a fault of a single frame at a change of size could have been missed. NOT run on the console.
+
+Defaults changed with it (app/dmc4_switch_defaults.toml, src/game_menu.cpp): SMAA off (it would have started to run), the docked rows shown as they are (1080, no
+dynamic resolution); dynamic resolution, when turned on, is for 60 fps: 15.8 ms of GPU time (34.5 before, a 30 fps game's), down after 0.5 s, up after
+2 s, only the render thread counted as the CPU's side. These numbers are a first choice, to be set from a console run.
+
+**The upscalers.** The newer base (github.com/ChanseyIsTheBest/renut_nx_ultimate_base, ports 945-948; our copy ends at 905) also has MAKO's scaler. Its
+console times there, 540 to 720 lines: MAKO 1.50 ms (FP16; 1.84 and 2.33 the other forms), FSR 1 Lite 1.67, FSR 1 Full 2.31. Not taken over yet. Its port
+940 makes a shader cache's variants for sizes below 720, which the rooms not yet seen at those sizes would need.

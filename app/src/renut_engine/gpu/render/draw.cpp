@@ -3,6 +3,7 @@
  */
 #include "renut_engine/gpu/render/draw.h"
 #include "renut_engine/gpu/render/dmc4_black_trace.h"  // dmc4-nx, diagnostic
+#include "renut_engine/gpu/render/dmc4_composite.h"  // dmc4-nx
 #include "renut_engine/gpu/render/oob_triangles.h"  // ssasr-nx (ssasr_oob_triangles; port 394)
 #include "renut_engine/gpu/render/texture_layout.h"  // ssasr-nx (2026-11-28): TiledOffset2D (small readbacks)
 #include "renut_engine/gpu/render/texture_int_rule.h"  // port 569
@@ -18802,7 +18803,47 @@ static void TraceDraw(const u8 *device_state, const ReplayConstants *replay, con
 #define DMC4_TRACE_DRAW(...) ((void)0)
 #endif
 
+// dmc4-nx (2026-12-19): see render/dmc4_composite.h.
+REXCVAR_DEFINE_BOOL(dmc4_learn_composite, true, "DMC4",
+                    "The draw that finishes the 3D image is learned from the last frames' full-screen passes, so that the "
+                    "menu's resolution, dynamic resolution, upscaling and anti-aliasing work (each room and cutscene of "
+                    "this game ends with another pass). false: only the shaders of banjo_renut_smaa_after_ps, N&B's, so "
+                    "those options do nothing")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
+static bool LearnCompositeOn() {
+  static const bool on = REXCVAR_GET(dmc4_learn_composite);
+  return on;
+}
+// The shape of a full-screen pass: one rectangle (the HUD's draws are strips). Never the fast path's.
+static bool IsRectPass(const DrawCall &call) { return u32(call.primitive) == 8 && call.count == 3; }
+// Such a pass over the whole finished picture's target: 8 bits a channel, as wide as the screen, single-sampled, written
+// whole without blending or a depth test, from an image the GPU resolved at the screen's size (a film or a menu's
+// background is not one).
+static bool LearnedCompositeLocked(const GuestDevice &device, const DrawCall &call, const Targets &t,
+                                   const ShaderRecord *ps, u32 color_mask, u32 blend, u32 depth_control) {
+  if (!dmc4_composite::g_state.wanted || !LearnCompositeOn() || !IsRectPass(call) || !ps || !ps->entry || t.color_count != 1)
+    return false;
+  const HostSurface *c = t.colors[0];
+  if (!c || c->depth || c->width != 1280 || c->height != 720 ||
+      c->samples != plume::RenderSampleCount::COUNT_1 || ((u32(c->color_info_word) >> 16) & 0xF) != 0 ||
+      (color_mask & 0xF) != 0xF || (blend & 0x1FFF1FFF) != 0x00010001 || (depth_control & 2))
+    return false;
+  for (u32 bits = ps->entry->textureFetchMask; bits; bits &= bits - 1) {
+    const u32 r = u32(std::countr_zero(bits));
+    if (r >= d3d::kTextureFetchSlots)
+      break;
+    const u32 va = device.U32(d3d::kDeviceOffsetTextures + r * 4);
+    const HostTexture *tex = va ? FindHostTextureLocked(va) : nullptr;
+    // render_target: a resolve destination. (resolves counts the depth ones only.)
+    if (tex && (tex->render_target || tex->resolves) && tex->width == c->width && tex->height == c->height)
+      return dmc4_composite::Note(ps->hash);
+  }
+  return false;
+}
+
 int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
+  if (IsRectPass(call) && dmc4_composite::g_state.wanted && LearnCompositeOn())  // dmc4-nx: the full path looks whether it ends the 3D image
+    return FastMiss(kFastSpecial);
   ::renut::gpu::census::Scope census_scope(::renut::gpu::census::kFastDraw);  // blur-nx (2026-11-17)
   // pgr4-nx (2026-12-08): the census switch read once (a call and a guard at ~40 places a draw before), and its arrays
   // zeroed only with it on.
@@ -26023,13 +26064,15 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   // sasrt-nx (2026-11-08, port 52): a composite with more targets too (Sonic Transformed's 2414CA963766CE4E writes two):
   // SMAA and the HUD scale on its first.
   // Port 821 (tekken6-nx, 2026-12-06): and only into a target as wide as the front one (banjo_renut_composite_min_width).
-  if (ps && targets.color_count >= 1 && !export_count && DrawSummaryOf(*ps).composite &&
-      CompositeTarget(targets.colors[0])) {
+  const bool learned = !export_count && LearnedCompositeLocked(device, call, targets, ps, key.color_mask,
+                                                               key.blend_control[0], key.depth_control);  // dmc4-nx
+  if (ps && targets.color_count >= 1 && !export_count &&
+      (learned || (DrawSummaryOf(*ps).composite && CompositeTarget(targets.colors[0])))) {
     // sasrt-nx (2026-11-08, sasrt_gpu_handover_with_smaa): a texture still sharing the target's image gets its resolve
     // drawn before SMAA writes the image (the composite draw settled them already; this keeps SMAA safe on its own).
     // pgr4-nx (2026-12-11): FXAA where the console mode's anti-aliasing is FXAA (renut_aa_*: render/fxaa.cpp), as SMAA.
-    const bool smaa_after = SmaaAfterPs(ps->hash);
-    const bool fxaa_after = !smaa_after && FxaaAfterPs(ps->hash);
+    const bool smaa_after = SmaaAfterPs(ps->hash) || (learned && SmaaAfterLearned());
+    const bool fxaa_after = !smaa_after && (FxaaAfterPs(ps->hash) || (learned && FxaaAfterLearned()));
     if (targets.colors[0]->handed && (smaa_after || fxaa_after))
       DepthHandOverBeforeBindLocked(targets.colors[0], nullptr, 0);
     // ssasr-nx (2026-12-01, banjo_renut_smaa_also_after_ps): a menu's composite is SMAA's alone (not gameplay: no upscale).
@@ -26066,7 +26109,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   // too (the only draws not pushed when pushing is on).
   const bool point_ring = !pushed && call.primitive == kPointList && s.point_sprite_gs && IsDeko3DSw() &&
                           banjo::renut_gpu::PushConstantsOn() && PointFastStateOn();
-  const bool fast_usable = (pushed || point_ring) && persistent_sc && !(ps && DrawSummaryOf(*ps).composite);
+  const bool fast_usable = (pushed || point_ring) && persistent_sc && !learned && !(ps && DrawSummaryOf(*ps).composite);
   StoreFastStateLocked(call, vs, store_device_ps, store_depth_only, declaration, shader_strides, declaration_va != 0,
                        targets, viewport, key, pipeline, texture_mask, nullptr, sc.alpha_test_func,
                        geometry.per_instance, fast_usable);

@@ -179,3 +179,9 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   (st009), notes 22: the cutscenes by the GPU (particles, a full-screen noise, a blur: 8 to 11 ms of 22 to 30), a minute of the fight by the game's main
   thread. Next, the user's word first: the menu's resolution rows made to work (dynamic resolution; not exact, off by default); then the particle
   shader's instructions (exact); PGO + LTO last, for the fight. The card still has card_gpuprof.toml: put card_normal.toml back with the next copy.
+- **The menu's resolution, dynamic resolution, upscaling and anti-aliasing rows work now (the user's yes; not exact, all off by default).** The renderer
+  learns each scene's last 3D pass (`dmc4_learn_composite`, notes 23). Four emulator runs by hand in Mission 2: 540 fixed, a size step every 4 s, 540 with
+  FSR Lite and FXAA, the defaults. A fifth was void: started before the last run's script had put the settings file back, so it used the FSR file.
+  Wait for that script to end before the next start. Shader cache: the card's (run 9), 75 made by the emulator at the smaller sizes, 2 of run 10's list; 5,803
+  in all, none missing for the lists of runs 9, 10 and the emulator's. NOT on the card yet. The user asked FSR or MAKO: MAKO is the cheapest of the sharper
+  ones (notes 23) but needs the newer base (945-948) downloaded: their word first. Next: console run 11 with card_normal.toml back.

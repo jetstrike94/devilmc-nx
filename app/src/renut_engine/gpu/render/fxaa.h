@@ -13,6 +13,7 @@ struct HostSurface;
 // Whether a draw with this pixel shader is the frame's final composite (the composites SMAA runs on), with FXAA the
 // console mode's anti-aliasing (renut_aa_handheld / _docked).
 bool FxaaAfterPs(uint64_t ps_hash);
+bool FxaaAfterLearned();  // dmc4-nx: after a learned composite (render/dmc4_composite.h)
 
 // Records FXAA on 'surface' (an 8-bit colour target, single-sampled) on the render thread's command list.
 // into_texture: the result into a texture of FXAA's own at the surface's size, every pixel (for the upscale that follows,

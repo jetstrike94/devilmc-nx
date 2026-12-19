@@ -5,6 +5,7 @@
 #include <rex/latched_switch.h>  // port 459
 #include "renut_engine/gpu/render/surfaces.h"
 #include "renut_engine/gpu/render/dmc4_black_trace.h"  // dmc4-nx, diagnostic
+#include "renut_engine/gpu/render/dmc4_composite.h"  // dmc4-nx
 
 #include <algorithm>
 #include <atomic>
@@ -907,6 +908,12 @@ void LatchResolutionScaleLocked() {
                                     : RenderScale{docked ? RenderScale::kDockedCode : RenderScale::kHandheldCode};
 #endif
     (void)render;
+    dmc4_composite::EndFrame();  // dmc4-nx
+    dmc4_composite::g_state.wanted = count > 0 || render_scale.code != display_scale.code ||
+                                     banjo::renut_gpu::SmaaOn() || banjo::renut_gpu::FxaaOn();
+    if (const auto &lc = dmc4_composite::g_state; lc.frames % 3600 == 0)
+      RGPU_INFO("[renut] dmc4_learn_composite, so far: {} frames, {} with a full-screen pass, {} of them with their last "
+                "pass known in time", lc.frames, lc.with_passes, lc.fired_frames);
     g_frames_without_composite = g_composite_seen ? 0 : std::min(g_frames_without_composite + 1, kMenuFrames);
     g_composite_seen = false;
     ui = display_scale;

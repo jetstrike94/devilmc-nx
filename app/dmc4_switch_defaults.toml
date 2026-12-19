@@ -163,7 +163,8 @@ banjo_deko3d_gpr32 = false
 banjo_deko3d_light_branch = false
 banjo_deko3d_skin_once = true
 banjo_deko3d_eager_kicks = true
-banjo_renut_smaa = true
+# dmc4-nx: off, as the game's own picture (until dmc4_learn_composite it never ran here); the menu's anti-aliasing rows.
+banjo_renut_smaa = false
 banjo_renut_fur_shells_percent = 75
 banjo_renut_portrait_fur_shells_percent = 50
 banjo_renut_portrait_msaa_samples = 2
@@ -195,8 +196,14 @@ banjo_renut_dynamic_handheld_high = 720
 banjo_renut_dynamic_docked_low = 720
 banjo_renut_dynamic_docked_high = 1080
 banjo_renut_dynamic_steps = 4
-banjo_renut_dynamic_gpu_ms = 34.5
-banjo_renut_dynamic_up_s = 1.0
+# dmc4-nx: for 60 frames a second (the base's 34.5 ms is a 30 fps game's). Down at once when the GPU's time passes the budget,
+# up again with 1 ms to spare; only the render thread's time counts as the CPU's.
+banjo_renut_dynamic_gpu_ms = 15.8
+banjo_renut_dynamic_up_s = 2.0
+banjo_renut_dynamic_down_s = 0.5
+banjo_renut_dynamic_down_to_room = true
+banjo_renut_dynamic_average_weight = 0.12
+renut_dynamic_cpu_side = 1
 banjo_system_core = 1
 banjo_system_core_compiles = false
 banjo_system_core_uam = false  # port 254: compiles on core 2 (the user, 2026-11-22)
