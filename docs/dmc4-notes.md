@@ -842,4 +842,24 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - dmc4-nx-installer bc530b1 (local, not published): the same NRO (a5d5f6c1e3ead022), out/pipeline_list_run13.bin, 6,254 pipelines. Variants 8,349 to 8,391: 42 new, none lost.
 - `test/full_node.mjs` on the game folder: 2,070 shaders, 8,391 variants; deko3d_glsl.bin is the one of the release before, deko3d_shaders.bin 44,443,244 bytes (63b73259d63a8734), the new reference.
   611 s this time (328 s the last; why is not known). `test/check_zip.py`: 2,114 entries, 2,109 game files right.
-- Not done: the page in a browser since the NRO changed (its own files are the same as when it was tried), and a start on the Switch from this package.
+- **The page in the app's browser (Chrome 156), test/browser.html:** 430 s (shaders 340 s), no error; check_zip: the 2,109 game files and both shader files right. Again with the
+  licence file, the author and the icon below in the release: 426 s, 2,115 entries right, LICENSES.txt and the NRO in the zip the release's.
+- **LICENSES.txt was the template's (Beautiful Katamari's) and never reached the package.** `tools/dmc4_licenses.py` writes this port's: out went Expat, libopus and nxvideo's FFmpeg 7.1 (no symbol of
+  theirs in the build); in came the menu's fonts (Karla and Cousine OFL 1.1, Roboto Apache-2.0, ProggyTiny MIT), SMAA, FSR 1, lsfg-deko3d, CLI11, the SDK's small cryptography sources and RenderDoc's
+  header. make_release gets it with `--file <LICENSES.txt>`, so it is in the zip. THIRD_PARTY_NOTICES.md lost its Katamari lines too.
+- **This port's author is jetstrike94 (the user, 2026-12-19), not ChanseyIsTheBest** (the base's author): corrected in LICENSES.txt, THIRD_PARTY_NOTICES.md, app/CMakeLists.txt and the release's NRO
+  (`tools/nro_label.py`: the asset section only, the code is the same; out/renut_release.nro). The commits before this one carry the base author's name.
+- **The icon is the user's picture** (the cover art, their second one, already square: tools/switch/icon/private_icon.jpg, not in git), in the homebrew menu and in a forwarder Sphaira makes of the NRO.
+  A forwarder made before keeps its old icon until it is made again.
+- It names https://github.com/jetstrike94/devilmc-nx as the source's address: **that repository must be public when the installer is** (GPL-3.0, LGPL-2.1).
+- Not done: a start on the Switch from this package; the NRO with the new asset section has not been started (the program in it is byte for byte the one on the card).
+
+## 33. The public name: devilmc-nx (2026-12-20, the user)
+
+- The port's public name is **devilmc-nx** (repositories devilmc-nx and devilmc-nx-installer, the package's folder `switch/devilmc-nx`, the NRO devilmc-nx.nro). The folders on this PC, the code's comments, these notes and
+  the user's own card (`switch/dmc4-nx`) keep dmc4-nx. The game finds its folder from argv[0]; only the emulator's fallback names `/switch/dmc4-nx` (app/CMakeLists.txt).
+- README.md: this port's part on top, the base's own text below it unchanged, with all credits.
+- No cover art in the source or on the page: plain text icons (the PC build's was still Beautiful Katamari's cover). The NRO of the release has the user's picture (from SteamDB; the art is CAPCOM's):
+  tools/switch/icon/private_icon.jpg, ignored by git, taken by a build when it is there.
+- Every commit of both repositories has Claude as its author and committer; the hashes in these notes are the new ones. This PC's user folder is out of the two build scripts, in the history too.
+  The way back: out/backup_before_rename/*.bundle.

@@ -1,14 +1,15 @@
 # Third-party notices
 
-This port is built on the work of other projects. Their licenses apply to their code and to the parts of this repository
-derived from it. New code written for this port is copyright (c) 2026 ChanseyIsTheBest and is under the license of the
+This is devilmc-nx (dmc4-nx while it was made), the Nintendo Switch port of Devil May Cry 4 by jetstrike94. This port is built on the work of other projects. Their licenses apply to their code and to the parts of this repository
+derived from it. New code written for this port is copyright (c) 2026 jetstrike94 and is under the license of the
 folder it is in (see below).
 
 ## Projects this port is derived from
 
 | Project | Used for | License |
 |---|---|---|
-| [renut-nx](https://github.com/ChanseyIsTheBest/renut-nx) (banjo-nx: Banjo-Kazooie: Nuts & Bolts) by ChanseyIsTheBest | The tree this port started from: the SDK fork, the app, the tools, the renderer's adaptation, plume's deko3d back end, the shader passes | GPL-3.0 |
+| [renut_nx_ultimate_base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base) by ChanseyIsTheBest | The tree this port started from, with the fixes of the ports below | GPL-3.0 |
+| [renut-nx](https://github.com/ChanseyIsTheBest/renut-nx) (banjo-nx: Banjo-Kazooie: Nuts & Bolts) by ChanseyIsTheBest | What the base started from: the SDK fork, the app, the tools, the renderer's adaptation, plume's deko3d back end, the shader passes | GPL-3.0 |
 | [sa2-nx](https://github.com/ChanseyIsTheBest/sa2-nx), [futari-nx](https://github.com/ChanseyIsTheBest/futari-nx), Peggle 2's and Sonic & All-Stars Racing Transformed's ports by ChanseyIsTheBest | CPU rounds, built-in settings, release shader files, fixes | GPL-3.0 |
 | [masseffect-nx](https://github.com/nebadasSwifty/masseffect-nx) by NebadasSwifty | The structure of `app/`, `app/src/me` | GPL-3.0 |
 | [nfsmw-nx](https://github.com/StevensND/nfsmw-nx) by StevensND | The Horizon (Switch) layer of the SDK, the profiling and PGO method, scripts and the toolchain file | GPL-3.0; the SDK parts BSD-3-Clause |
@@ -48,6 +49,8 @@ this repository (`app/`, `tools/`, `docs/`) is GPL-3.0 (`LICENSE`).
 - **uam** (`app/thirdparty/uam`): zlib (uam), MIT (the Mesa files it imports), MPL-2.0 (SwitchWakerHD's patches).
 - **reblue-XenosRecomp** (`app/thirdparty/reblue-XenosRecomp`): MIT, with its own third-party folder (zstd, xxHash,
   smol-v, DXC) under their licences.
+- **SMAA** (`app/thirdparty/smaa`) by Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro and Diego Gutierrez: MIT-style.
+- **FidelityFX Super Resolution 1** (`app/src/renut_engine/gpu/shaders/host/ffx`) by Advanced Micro Devices: MIT.
 - **Dear ImGui** (`app/thirdparty/imgui`, the PC build's overlay): MIT.
 - **The game menu's fonts** (Dear ImGui's `misc/fonts`, embedded in the build by `app/CMakeLists.txt`): ProggyTiny by
   Tristan Grimmer (free, its licence: MIT-style); Roboto by Christian Robertson (Apache License 2.0); Karla by Jonathan
@@ -76,6 +79,8 @@ Libraries used by the SDK, the NRO and the code generator, in `sdk/thirdparty`, 
 | [utfcpp](https://github.com/nemtrif/utfcpp) | BSL-1.0 |
 | [CLI11](https://github.com/CLIUtils/CLI11) | BSD-3-Clause |
 | [libnx](https://github.com/switchbrew/libnx) and the devkitA64 runtime (newlib, libstdc++) | ISC; newlib and GCC runtime licenses |
+| TinySHA1 by Saurav Mohapatra, SHA-256 by Stephan Brumme, RC4 by Whistle Communications, DES by Faraz Fallahi, Rijndael by Rijmen, Bosselaers and Barreto (`sdk/thirdparty/crypto`); AES-128 by LuoPeng (`sdk/thirdparty/aes_128`) | ISC-style; zlib License; its own notice; MIT; public domain; MIT |
+| RenderDoc's application header by Baldur Karlsson (`sdk/thirdparty/renderdoc`) | MIT |
 | zlib and Zstandard, from devkitPro's Switch portlibs | zlib License; BSD-3-Clause |
 | [LZ4](https://github.com/lz4/lz4) 1.10.0 by Yann Collet (`sdk/thirdparty/lz4/lz4.c`, stored here: the decoder of the game files packed as LZ4 blocks) | BSD-2-Clause |
 | [ZXC](https://github.com/hellobertrand/zxc) 0.15.0 by Bertrand Lebonnois (`sdk/thirdparty/zxc`, stored here: the decoder of the game files packed as ZXC blocks), with [rapidhash](https://github.com/Nicoshev/rapidhash) by Nicolas De Carli | BSD-3-Clause; MIT |
@@ -92,13 +97,13 @@ Everything needed to rebuild and relink the NRO with a modified version of eithe
 
 ## The installer page
 
-The installer page is its own repository, [katamari-nx-installer](https://github.com/ChanseyIsTheBest/katamari-nx-installer).
+The installer page is its own repository, devilmc-nx-installer. The package's LICENSES.txt is written by `tools/dmc4_licenses.py`.
 Its WebAssembly shader translator is built from `app/thirdparty/reblue-XenosRecomp` and `tools/renut_hlsl_frontend.cpp` of
 this repository (with [Emscripten](https://emscripten.org): MIT and the University of Illinois/NCSA license); its other
 components are listed in its `NOTICES.md`.
 
 ## Trademarks
 
-Beautiful Katamari is a trademark of Bandai Namco Entertainment; the icon (`tools/switch/icon/katamari_icon.jpg`,
-`app/icon/app.ico`) is its cover artwork, © Bandai Namco. Nintendo Switch is a trademark of Nintendo. Xbox 360 is a
+Devil May Cry is a trademark of CAPCOM CO., LTD. The icons in this repository are plain text; the released NRO's icon is the game's
+cover artwork, © CAPCOM, and not under these licenses. Nintendo Switch is a trademark of Nintendo. Xbox 360 is a
 trademark of Microsoft. This project is not affiliated with or endorsed by any of them.

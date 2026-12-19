@@ -1,3 +1,45 @@
+<h1 align=center>devilmc-nx</h1>
+
+<p align=center>Devil May Cry 4 (Xbox 360) on the Nintendo Switch, recompiled to run natively, by jetstrike94.</p>
+
+> [!IMPORTANT]
+> This repository holds no game files, no code generated from the game and no game artwork. You need your own copy of the
+> Xbox 360 disc; everything made from it is made on your own computer.
+
+## Install
+
+Use the web installer, devilmc-nx-installer. It runs in your browser, makes the Switch package from your own disc image or
+extracted folder, and uploads nothing. The package goes to `switch/devilmc-nx/` on the SD card (about 6.5 GB); start the game
+from a forwarder made in Sphaira, with a 39-bit address space.
+
+- The port's own menu: A + B + X + Y + L + R together. The settings are kept in `dmc4.toml`, next to the program.
+- Its options include the frame rate cap, the render height, dynamic resolution, an upscaler (FSR 1), edge smoothing (SMAA or
+  FXAA) and frame generation (LSFG: it needs your own copy of Lossless Scaling).
+
+## State
+
+Version 0.1.0, built with PGO and LTO.
+
+- Played on a real Switch in handheld mode at 1280x720: the opening, the tutorial and Missions 1 and 2. **Later missions are not
+  tested.**
+- The aim is 60 fps. Mission 2 averages 56 to 57 fps: most of it holds 60, and crowded fights and the boss scenes drop below.
+- The original game's 2x MSAA is off, as in the base; SMAA and FXAA are in the menu.
+- Frame generation from 60 to 120 fps in docked mode is built in, but it was not tested on a 120 Hz display.
+
+## About this port
+
+It was called dmc4-nx while it was made, so the notes, the code's comments and some file names say that.
+[docs/dmc4-notes.md](docs/dmc4-notes.md) has what was found and measured, and [docs/building.md](docs/building.md) the whole build.
+The code was written with Claude (Anthropic), the author of this repository's commits.
+
+Devil May Cry is a trademark of CAPCOM CO., LTD. This project is not affiliated with or endorsed by Capcom.
+
+---
+
+**Everything below is the description of the base this port is built on,
+[renut_nx_ultimate_base](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base) by ChanseyIsTheBest, as it came with it.**
+Where it says "this repository" or "here", it means the base, and its example game is Beautiful Katamari.
+
 <h1 align=center>renut_nx_ultimate_base</h1>
 
 <p align=center>The Renut renderer for Nintendo Switch ports of Xbox 360 games, with every universal fix and optimisation of the ports so far in one place.</p>
