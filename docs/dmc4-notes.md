@@ -863,3 +863,4 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
   tools/switch/icon/private_icon.jpg, ignored by git, taken by a build when it is there.
 - Every commit of both repositories has Claude as its author and committer; the hashes in these notes are the new ones. This PC's user folder is out of the two build scripts, in the history too.
   The way back: out/backup_before_rename/*.bundle.
+- The renamed package from the page in the browser: 405 s, 2,115 entries right, everything under `switch/devilmc-nx`. Not started on a Switch from that folder yet.
