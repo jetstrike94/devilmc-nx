@@ -7,7 +7,8 @@ rem Usage: call tools\pc_env.bat, then run cmake with %REX_CMAKE_COMPILERS%.
 rem shadow-nx (2026-12-12): this PC has Visual Studio 18 Community (not the Build Tools), its own clang (the "C++ Clang
 rem Compiler for Windows" component) and Python 3.11 in the user's AppData. From PowerShell run this file through
 rem $env:ComSpec: `cmd` there is devkitPro MSYS2's stub, which runs nothing.
-set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
+rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept (tools\make_nro.ps1 finds them).
+if not defined VSROOT set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
 if not exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" set "VSROOT=C:\Program Files\Microsoft Visual Studio\18\Community"
 if exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" (
   call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>nul || exit /b 1
@@ -17,7 +18,7 @@ if exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" (
 )
 if not exist "%VCToolsInstallDir%lib\x64\msvcrt.lib" (echo pc_env: the MSVC x64 libraries are not installed ^(Desktop development with C++^) & exit /b 1)
 set "PATH=%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
-set "PYDIR=%LOCALAPPDATA%\Programs\Python\Python311"
+if not defined PYDIR set "PYDIR=%LOCALAPPDATA%\Programs\Python\Python311"
 if not exist "%PYDIR%\python.exe" set "PYDIR=C:\Python314"
 set "PATH=%PYDIR%;%PATH%"
 set "PYEXE=%PYDIR:\=/%/python.exe"
