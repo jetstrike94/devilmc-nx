@@ -116,3 +116,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   recorded list covered, console run 5's too. 02:25 to_sd has the new NRO (74,212,768 bytes, sha256 7094ef46d4c4b80b...) and cache 5; the card has NOT
   got them. Next, with the user's word: copy both, console run 6 with the profiler still on, compare the render thread's ms a frame with run 5.
 - 02:26-02:50 Emulator run ship5: the package as it is, 25 minutes, no error. Neither run reached Mission 1's result screen: look at it in console run 6.
+- 08:24 (the user's word, "Yes, copy them") The NRO (74,212,768 bytes) and the shader cache (19,353,900 bytes) put on the card and read back, byte for byte
+  the same. The cache is cache 5 with the card's own: 4,887 variants (the card had compiled 4 that cache 5 lacked); to_sd has the same file. The card's
+  cache from before is in out/console/run5_final. Its dmc4.toml was left alone: the GPU profiler is still on. Console run 6 is the user's to play.
