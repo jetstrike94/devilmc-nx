@@ -828,3 +828,11 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
   settings file; console pictures of run 2 have stair-steps; the emulator's picture of 09:28 (lean1, before a4f87729 made SMAA work here) and tonight's with it off are 97.8 % the same pixels in the
   same view, 0.02 % off by more than 16. SMAA has been on in the player's file since run 12 at the latest. **The game's own 2x MSAA is off in this port** (msaa_level 1, the base's default), so the
   edges are rougher than on the Xbox 360: the user's decision; its cost on the Switch is not measured.
+
+## 31. The four edge-smoothing options: tried in the emulator, the console comparison dropped (2026-12-19)
+
+- Emulator (docked, 1920x1080, the PGO + LTO build, run aa_cycle1): `renut_diag_bench_cycle = "aa:off,aa:smaa,aa:fxaa,msaa:2"` with `renut_gpu_profile = 5.0` and AA "Off" goes through all four while the
+  game runs. No crash, 0 shader compiles, no new error line. Mission 1's first view looks right with each; pixels off by more than 4 against Off (still part of the picture): SMAA 0.65 %, FXAA 2.61 %, MSAA 2x 0.98 %.
+  The emulator's GPU times say nothing about the Switch.
+- **The comparison on the console was not done: the user is satisfied with the port's performance for now.** Nothing was copied to the card; its settings file is the player's own.
+  So the cost of SMAA, FXAA and MSAA 2x on the Switch stays unmeasured, and SMAA as the reason for run 13's longer GPU time stays unproven. The keys above are all a later test needs.
