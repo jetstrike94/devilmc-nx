@@ -153,3 +153,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - to_sd has the build with the flicker fix and the memory fix (74241440 bytes, sha256 13b549d5fda804e1...) and shader cache 8: 5,597 variants, every pipeline
   of console runs 7 and 8 covered (cache 6 lacked 231). The console did not answer (asleep or off): the card has NOT got them. Before copying the cache,
   merge it with the card's own. out/card_normal.toml is the card's dmc4.toml without the comparison's lines.
+- 10:5x The user said to copy: that build (sha256 13b549d5fda804e1...), shader cache 8 merged with the card's own (5,706 variants; where both had a shader
+  the card's was kept) with a fresh index, and the card's dmc4.toml without the comparison's lines: on the card, read back byte for byte the same. The
+  card's files from before are in out/console/run8_final (the old build: out/console/run8/dmc4-nx_gpucuts.nro). Next: console run 9, the user's to play:
+  the place of the flicker, and a long session for the resolve targets (notes 20).
