@@ -157,3 +157,13 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   the card's was kept) with a fresh index, and the card's dmc4.toml without the comparison's lines: on the card, read back byte for byte the same. The
   card's files from before are in out/console/run8_final (the old build: out/console/run8/dmc4-nx_gpucuts.nro). Next: console run 9, the user's to play:
   the place of the flicker, and a long session for the resolve targets (notes 20).
+- **Console run 9 (the user's, 10:59-11:26, the flicker and memory fixes, profiler off; out/console/run9).** No error line that matters, no crash.
+  Memory: image memory 184 to 280 MB in the samples from 11:09 to the end (run 7 climbed until a target could not be made); 543 dead destinations
+  released, at most 87 MB waiting; no target failed. The budget's reserve was touched 32 times, all 11:08:24 to 11:09:56 (the first released 1358 cold
+  textures), never after. Flicker: the log cannot tell; targets built after a clear took it 256 times or more. The user has to say if any was seen.
+  Shaders: 20 compiled in play (avg 368 ms), 313 in run 7. One draw waited: the 409 ms hitch at 11:21:29. The 457 ms ones at about 11:06:50-11:07:00 and
+  11:08:19 have no compile; the second is at a scene change. Their cause is not known.
+  Speed: 127 of 161 windows at 58 fps or more, 5 below 50. The scene of run 8 (1090 draws): 56.4 to 57.8 fps, GPU 16.9 to 17.4 ms, render thread 16.2
+  to 16.8. **Open: the worst windows are the GPU's, with few draws**: 11:19:01-11 (33 fps, 29.8 ms, 305 draws) and 11:21:31-11:22:11 (37 to 53 fps,
+  18 to 26 ms, 230 to 285 draws), the GPU's clock at 460.8 MHz throughout. So large effects over the screen, not objects. Next: which scenes
+  these are, and the GPU profiler there.
