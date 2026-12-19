@@ -192,3 +192,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   branch base-update-976, not built. The renderer is the one on the card (a4f87729's code). to_sd has the card's NRO 5bf3e072 again.
 - **LSFG 60 to 120 on the TV looked into (notes 26), nothing built.** It should fit with the 3D at 720 lines or less; first to be tried: does 120 Hz hold while the port runs.
 - **LSFG "60 x2 (120 Hz)" is in (notes 26b), in to_sd, NOT on the card.** The pacing is tried in the emulator only; the shader files cannot be made from the user's DLL yet (wrong Steam branch).
+- **The web installer works in Chrome (notes 27), not published.** Its package is checked file by file; the boot of it in the emulator waits for free memory. LSFG makes real frames in
+  the emulator with the lsfg-vk branch's Lossless.dll (notes 26c). Next: boot the package, then PGO + LTO if the user says, then the release build again.

@@ -728,3 +728,35 @@ The user: "I wanted to check if we can implement usable lsfg with option to scal
   whether the preparer can read that one is not known. out/make_lsfg_cache.cjs runs the preparer from node.
 - Any LSFG mode without its shader files crashes THIS EMULATOR (not new): the base throws a C++ exception there, and Ryujinx does not know the unwinder's MRS GCSPR_EL0.
 - The online changelog is the same as base-new's (976); all its LSFG ports (731-733, 750, 902, 903, 905) are in this build.
+
+### 26c. LSFG with real generated frames (2026-12-19)
+
+- The user's Lossless.dll from Steam's "lsfg-vk" branch (98 SPIR-V modules) is ACCEPTED by the preparer: 26 + 26 files. The branch's other file, lsfg-vk.dll, is
+  refused (`shader_interface_mismatch`): the player picks Lossless.dll.
+- Emulator, its screen at 120 Hz, performance flow 1/4, x2: 60.0 real and 120.0 shown in steady running, 8.4 / 8.3 ms.
+- The picture, ten saved triples looked at: things that move about 5 px or more a frame are truly put in between. Movement under about 4 px comes out as a plain
+  blend of the two frames at the default motion detail ("Quarter"); Half or Full may catch it and cost more GPU time (not tried). Ghosts and bent
+  letterbox edges only at very large movement (the emulator's 30 real frames).
+- Not tried: the console at 120 Hz, the GPU time there.
+
+## 27. The web installer (2026-12-19; the user: "let's build the web installer")
+
+D:\360ports\X360-Games\DMC4\dmc4-nx-installer, its own repository, from the ultimate base's installer. NOT published. The player gives the page the disc image or the
+game folder; the browser makes the SD card package; nothing is uploaded.
+
+- **The release NRO** holds no game shader (`BANJO_RENUT_RELEASE_SHADERS=ON`, out/renut_release_shaders.nro). 2,070 shaders: 68 in default.xex, 2,002 in 27 records of the
+  game's files. app/out/switch is back to OFF.
+- **The template's shader translator crashed on this game's shaders.** Its wasm was older than our sources. Rebuilt from dmc4-nx with Emscripten 6.0.11 (the
+  user's yes to the download; D:\360ports\X360-Games\DMC4\emsdk-6.0.11, no longer needed once built).
+- **The variants:** tools/dmc4_merge_lists.py joins pipeline lists (console run 10 and the emulator's small sizes: 5,943 records): 7,404 variants.
+- **The page's uam and the PC's uam.exe give different bytes, every shader.** The page is the one like the console: of 340 variants the console compiled itself, 251 are in the
+  page's list and all 251 are the same bytes. The PC tool's own build is the odd one out (249 tried: 62 the same; the cause was not looked for). So
+  test/uam_node.mjs against this uam.exe is no test of the page; compare with a console cache (out/uam_vs_console.mjs).
+- GLSL: 489 of 2,070 the same text as the PC's, 1,581 not (another DXC version; only the text was compared, not what each shader computes).
+- **The browser test's server** ended runs with "Failed to fetch" (four times, at 0.3 to 1.3 GB). Cause from Chrome's net log: one connection to 127.0.0.1 never answered
+  (ERR_CONNECTION_TIMED_OUT) with a new connection for each read. serve.py keeps them open now, with a longer queue. The test only: a player's browser reads the disk.
+- **The whole page in Chrome:** 764 s on this PC (shaders 680 s), a package of 7,031,668,237 bytes: the 2,109 game files byte for byte right, deko3d_shaders.bin the same
+  as Node's build, the shader text compressed to 6.8 MB. Those two files' hashes are in release/manifest.json as the reference.
+- **NOT done: the package has not been booted.** The emulator did not start (less than 8 GB of free memory: another program of the user's). The page's files are on
+  the emulator's card ready for it; what was there is in out/installer_test/emu_backup (put it back after). Run: -Build switch-emu-release -Toml out/emu_release.toml.
+- Before it is published: the user's word, and first the question of PGO + LTO.
