@@ -170,3 +170,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 11:3x The user said to turn the GPU profiler on: its three keys added to the card's dmc4.toml, read back the same (out/card_gpuprof.toml; without it:
   out/card_normal.toml). The user thinks the slow part is a boss's entry cutscene. Next: console run 10, that scene and the fight, with the clock noted.
   Put card_normal.toml back afterwards.
+- The user asked if the menu's upscaler works: no. banjo_renut_smaa_after_ps is still N&B's 981A6A58F2ABFA42, so no frame has a composite (162 of 162
+  reports of run 9: 0 scaled, 0 SMAA frames) and every frame is drawn at the display's size (surfaces.cpp, LatchResolutionScaleLocked): the rows for
+  the resolution, dynamic resolution, upscaling and anti-aliasing (SMAA / FXAA) do nothing here; docked would draw at 1080p whatever the row says. To
+  make them work: find this game's last 3D composite before the HUD (RenderDoc). Then also: dynamic resolution's target is 34.5 ms (a 30 fps game's),
+  and SMAA is on by default, so it would start to run. Not exact: the user's decision. PGO + LTO: a CPU gain only, last, when the user says.
