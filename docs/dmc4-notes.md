@@ -898,3 +898,5 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - **The history:** the NROs and the dictionary are out of every commit of the installer, Beautiful Katamari's cover out of every commit of the port; every other file of every commit is the same. The way back:
   out/backup_before_public/*.bundle (with the old NROs: not for publishing). Push `master` only: the two base-* branches are for updates.
 - **The browser cannot make the NRO** (the user asked): 161 generated C++ files, 184 MB, 82 processor-minutes of GCC for the Switch and a whole-program link, after 23 minutes of Python passes. No such compiler is in the page.
+- **The clone's program started** (Ryujinx, run public_clean4): its own objects relinked by tools/relink_emu.py, as the console's form cannot start there (0xE401). By hand: movie, title, menus, loading, the first scene of a new game, all right. NOT
+  tested: the clone's NRO on a Switch, and fights. `input_live_file` is only read when `input_script` is set too.
