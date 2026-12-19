@@ -837,7 +837,7 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - **The comparison on the console was not done: the user is satisfied with the port's performance for now.** Nothing was copied to the card; its settings file is the player's own.
   So the cost of SMAA, FXAA and MSAA 2x on the Switch stays unmeasured, and SMAA as the reason for run 13's longer GPU time stays unproven. The keys above are all a later test needs.
 
-## 32. The installer's release with run 13's pipeline records (2026-12-20)
+## 32. The installer's release with run 13's pipeline records (2026-12-19)
 
 - dmc4-nx-installer bc530b1 (local, not published): the same NRO (a5d5f6c1e3ead022), out/pipeline_list_run13.bin, 6,254 pipelines. Variants 8,349 to 8,391: 42 new, none lost.
 - `test/full_node.mjs` on the game folder: 2,070 shaders, 8,391 variants; deko3d_glsl.bin is the one of the release before, deko3d_shaders.bin 44,443,244 bytes (63b73259d63a8734), the new reference.
