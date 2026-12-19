@@ -167,3 +167,6 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   to 16.8. **Open: the worst windows are the GPU's, with few draws**: 11:19:01-11 (33 fps, 29.8 ms, 305 draws) and 11:21:31-11:22:11 (37 to 53 fps,
   18 to 26 ms, 230 to 285 draws), the GPU's clock at 460.8 MHz throughout. So large effects over the screen, not objects. Next: which scenes
   these are, and the GPU profiler there.
+- 11:3x The user said to turn the GPU profiler on: its three keys added to the card's dmc4.toml, read back the same (out/card_gpuprof.toml; without it:
+  out/card_normal.toml). The user thinks the slow part is a boss's entry cutscene. Next: console run 10, that scene and the fight, with the clock noted.
+  Put card_normal.toml back afterwards.
