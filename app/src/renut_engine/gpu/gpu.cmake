@@ -78,6 +78,14 @@ endif()
 # to SPIR-V (always) and DXIL (Windows), as headers exposing
 # g_<stem>_spirv / g_<stem>_dxil.
 function(renut_host_shader TARGET STEM PROFILE)
+    # devilmc-nx (2026-12-20): already compiled ones (banjo_renut_gpu.cmake), copied to where the sources include them from
+    if(BANJO_MADE_HOST_SHADERS)
+        foreach(fmt spirv deko3d)
+            configure_file("${CMAKE_SOURCE_DIR}/config/host_shaders/${STEM}.${fmt}.h"
+                           "${RENUT_GPU_GEN_DIR}/host_shaders/${STEM}.${fmt}.h" COPYONLY)
+        endforeach()
+        return()
+    endif()
     set(src "${RENUT_GPU_DIR}/shaders/host/${STEM}.hlsl")
     file(GLOB host_includes "${RENUT_GPU_DIR}/shaders/host/*.hlsli")
     # ilomilo-nx (2026-11-25): further arguments name the .hlsl files the shader includes (its variants).

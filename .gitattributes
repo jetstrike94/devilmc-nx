@@ -1,0 +1,3 @@
+# devilmc-nx (2026-12-20): every file exactly as it is stored, whatever core.autocrlf says: app/config/host_shaders and the
+# code steps compare files by SHA-256, and a copy with other line ends would not build.
+* -text
