@@ -25,11 +25,21 @@ $cmd = Join-Path $env:SystemRoot "System32\cmd.exe"
 
 function Stop-Build([string]$Text) { Write-Host ""; Write-Host "STOPPED: $Text" -ForegroundColor Red; exit 1 }
 
+function Invoke-Python {
+    # its exit code; what it says is kept in $said (Windows PowerShell would turn a warning into an error)
+    $ErrorActionPreference = "Continue"
+    $script:said = & "$py\python.exe" @args 2>&1 | ForEach-Object { "$_" }
+    return $LASTEXITCODE
+}
+
 function Invoke-Step([string]$Name, [string]$Log, [string]$Command) {
     $file = Join-Path $logs $Log
     Write-Host ("{0:HH:mm}  {1}" -f (Get-Date), $Name)
     $start = Get-Date
-    & $cmd /d /c "$Command > ""$file"" 2>&1"
+    # through a file: cmd takes quotes out of a command line of its own accord
+    $step = Join-Path $logs "step.cmd"
+    Set-Content -Encoding ascii $step "@echo off", $Command, "exit /b %ERRORLEVEL%"
+    & $cmd /d /c "$step > $file 2>&1"
     if ($LASTEXITCODE -ne 0) {
         Get-Content $file -Tail 25 | ForEach-Object { Write-Host "    $_" }
         Stop-Build "$Name failed. The whole log: $file"
@@ -73,8 +83,7 @@ if (-not $py) {
 if (-not $py -or -not (Test-Path "$py\python.exe")) {
     $missing += "Python 3.11 or later from https://www.python.org/downloads/ (or set PYDIR to its folder)"
 } else {
-    & $cmd /d /c """$py\python.exe"" -c ""import numpy, xxhash, PIL"" >nul 2>&1"
-    if ($LASTEXITCODE -ne 0) { $missing += "three Python packages. Install them with:  & `"$py\python.exe`" -m pip install numpy xxhash pillow" }
+    if ((Invoke-Python "-c" "import numpy, xxhash, PIL") -ne 0) { $missing += "three Python packages. Install them with:  & `"$py\python.exe`" -m pip install numpy xxhash pillow" }
 }
 
 $free = [math]::Floor((Get-PSDrive $root.Substring(0, 1)).Free / 1GB)
@@ -98,9 +107,9 @@ if ($Game) {
         if (-not (Test-Path -LiteralPath $source)) { Stop-Build "there is no default.xex in $Game" }
     } else {
         Write-Host "Reading default.xex from the disc image..."
-        & $cmd /d /c """""$py\python.exe"" ""$root\tools\extract_iso.py"" ""$Game"" -o ""$from"" --xex-only > ""$logs\iso.log"" 2>&1"""
+        $read = Invoke-Python "$root\tools\extract_iso.py" $Game "-o" $from "--xex-only"
         $source = Join-Path $from "default.xex"
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $source)) { Get-Content "$logs\iso.log" -Tail 5; Stop-Build "default.xex could not be read from $Game" }
+        if ($read -ne 0 -or -not (Test-Path $source)) { $script:said | Select-Object -Last 5; Stop-Build "default.xex could not be read from $Game" }
     }
     if (-not (Test-Xex $source)) { Stop-Build "this default.xex is not the version the port is made for (the Xbox 360 disc, without a title update)" }
     if (-not (Test-Xex $xex)) {
