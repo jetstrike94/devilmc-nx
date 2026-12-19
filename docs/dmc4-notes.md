@@ -864,3 +864,11 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - Every commit of both repositories has Claude as its author and committer; the hashes in these notes are the new ones. This PC's user folder is out of the two build scripts, in the history too.
   The way back: out/backup_before_rename/*.bundle.
 - The renamed package from the page in the browser: 405 s, 2,115 entries right, everything under `switch/devilmc-nx`. Not started on a Switch from that folder yet.
+
+## 34. The copyright check before publishing: it did not pass, nothing was published (2026-12-20)
+
+- **The released NRO holds the game's own code, recompiled: 29,400 of its functions** (out/pgo_nm.txt). That is CAPCOM's copyright whatever the port's licence says, and no permission for it is known. The NRO's
+  icon is CAPCOM's art too. So devilmc-nx-installer, which carries the NRO, is not to be published as it is; its README's "no game data is in this repository" is wrong for the same reason.
+- The installer's release/deko3d_glsl.dict (128 KB) is readable text of the game's translated shaders.
+- The source repository: no game file, no generated code (app/generated is ignored), no game art in the present tree or of this game in the history. Open points: reNut has no licence file, its author's permission is for
+  ChanseyIsTheBest's ports (does it cover this one?); the base's Beautiful Katamari cover is still in the history; the readme's Install part points to the installer.

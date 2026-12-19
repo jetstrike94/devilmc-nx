@@ -204,3 +204,4 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **The installer's release has run 13's pipeline records (notes 32, dmc4-nx-installer bf5f9d1):** 8,391 variants, the package checked. Ready but not published: that needs the user's word.
 - **The installer page tested in a browser with the release's corrections (notes 32):** its own LICENSES.txt in the package, jetstrike94 as the port's author, the user's icon. Not published.
 - **The public name is devilmc-nx (notes 33):** readme, licence file, page, package and NRO; Claude the author of every commit; no cover art in the source. Tested up to the finished package. Not published.
+- **Not published: the copyright check (notes 34) did not pass.** The NRO in the installer has the game's recompiled code in it. The source alone could go public after the open points there.
