@@ -695,3 +695,19 @@ up in another update". The port is back at 1833a82e; nothing of the newer base i
   (patch 19) and XenosRecomp (ports 915, 916) have to be built and the 2,070 shaders translated before the shader cache is made again. The PC's uam of the
   newer source is in out/deko3d_tools/uam-build_976.
 - **out/deko3d_tools/uam-build** is a copy of shadow-nx's folder: its CMakeCache points there. tools/deko3d_build_tools.bat stops on it; give it an empty folder.
+
+## 26. LSFG from 60 to 120 on the TV: can it work? (2026-12-19, a check only, nothing built)
+
+The user: "I wanted to check if we can implement usable lsfg with option to scale 60 to 120 for docked mode".
+
+- **The display.** github.com/masagrator/FPSLocker (with SaltyNX) sets the docked refresh rate, up to 120 Hz. github.com/masagrator/sys-dock lifts the OLED's docked limit
+  (75 Hz at 1080p) to 120 at 1080p; its README warns of unexpected results that can damage hardware. 1280x720 at 120 Hz needs less than the OLED's
+  normal limit, by the pixel rate (not tried). SaltyNX is made for retail games: whether the refresh rate holds while a homebrew NRO runs was found nowhere; to be tried.
+- **The code today** has modes for 30, 25 and 20 real frames only, and 60 Hz is written in: kRefreshNs in lsfg_present.cpp (the swap interval), kRefreshNs in
+  katamari_keys.cpp, the menu's help. Nothing reads the display's real rate for LSFG; display_sync.cpp measures it when it runs.
+- **To build:** mode 4 "60 x2" (the limiter holds 60, already able to: g_renut_lsfg_hold_fps), the refresh measured from the vsync event, docked and 100 Hz or more
+  only (else no frame generation, the game as it is), the menu row in the menu's languages, the log's shown rate.
+- **The GPU.** Run 10 (handheld, 720 lines, 460.8 MHz, 110 windows of 10 s): median 13.0 ms, 90th percentile 18.1, longest 27.5. By the clock alone (768 MHz docked): 7.8, 10.8,
+  16.5. LSFG 4.01 ms handheld at 540 lines (Katamari, port 903), 2.4 to 4 docked. 106 of the 110 windows stay under 16 ms. An estimate: memory does not speed up
+  with the GPU, and no docked run of this game has been measured. 1080 lines for the 3D would not fit.
+- The shader files come from the player's own Lossless.dll (installer, lib/lsfg.js), on the card under /config/lsfg: outside the folder we may touch, so the player puts them there.
