@@ -129,3 +129,8 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - 09:4x The user said to copy: the build of section 19 is on the card, read back byte for byte the same (sha256 7390434876e6a265...). The card's own
   dmc4.toml was kept (menu settings, buttons), only the GPU profiler's lines replaced by the comparison of renut_gpu_ab.toml. The old build is in
   out/console/run7, with the log and lists of a session played on it (renut_011.log). Next: the comparison run, the user's to play.
+- Console run 7 (the user's, 08:52-09:16, the OLD build, profiler on; out/console/run7/renut_011.log): 111 of 142 windows at 58 fps or more, 5 below 50.
+  **Open: resolve targets pile up**: 31 (74 MB) at 08:53, 258 (285 MB) at 09:01, 408 (515 MB) at 09:16, never down. At 09:13:18 the memory left hit the
+  CPU side's reserve: the 2048x2048 depth target (32 MB) could not be made 8 times in 0.13 s, then the memory emergency freed some; again without that error
+  at 09:15:44. The new build's depth target is 16 MB there, which delays this and does not cure it. Find why they are kept (a new destination a room?).
+  **Open: 313 shaders compiled in play** (new scenes): the next shader cache from run7's pipeline_list.bin, merged with the card's own cache.
