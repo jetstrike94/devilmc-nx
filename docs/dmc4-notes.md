@@ -824,3 +824,7 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - Shaders: 23 made on the console, all in the background; 0 draws waited. The run adds 130 pipeline records (out/pipeline_list_run13.bin, 6,254): for the installer's release before it is published.
 - Long frames (50 ms or more): 68 / 65, the longest 0.46 / 0.47 s; those of 100 ms or more nearly all with the GPU at 2 to 4 ms (loads and fades), so PGO does not change them.
 - **Next:** the same mission with the handheld anti-aliasing at Off.
+- **Was there any edge smoothing before? No** (the user asked: with SMAA off the edges look sharper than they remember). Runs 7 to 10: 0 frames with SMAA, msaa_level 1 in every saved
+  settings file; console pictures of run 2 have stair-steps; the emulator's picture of 09:28 (lean1, before a4f87729 made SMAA work here) and tonight's with it off are 97.8 % the same pixels in the
+  same view, 0.02 % off by more than 16. SMAA has been on in the player's file since run 12 at the latest. **The game's own 2x MSAA is off in this port** (msaa_level 1, the base's default), so the
+  edges are rougher than on the Xbox 360: the user's decision; its cost on the Switch is not measured.
