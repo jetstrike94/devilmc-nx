@@ -44,7 +44,7 @@ this repository (`app/`, `tools/`, `docs/`) is GPL-3.0 (`LICENSE`).
 
 - **reNut** (github.com/masterspike52/reNut, by reNut and masterspike52): the Direct3D-level renderer in
   `app/src/renut_engine/gpu`, through banjo-nx's adaptation. reNut has no licence file; its author permits the user's
-  ports to reuse it.
+  ports to reuse it, and masterspike52 agreed to its use in this port (told by the port's author, 2026-12-20).
 - **plume** (`app/thirdparty/plume`): MIT; its deko3d back end (`plume_deko3d*`) is banjo-nx's, under the same licence.
 - **uam** (`app/thirdparty/uam`): zlib (uam), MIT (the Mesa files it imports), MPL-2.0 (SwitchWakerHD's patches).
 - **reblue-XenosRecomp** (`app/thirdparty/reblue-XenosRecomp`): MIT, with its own third-party folder (zstd, xxHash,
