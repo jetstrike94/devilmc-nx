@@ -804,7 +804,7 @@ game folder; the browser makes the SD card package; nothing is uploaded.
 
 ## 30. The PGO + LTO build on the console (run 13, 2026-12-19, all of Mission 2)
 
-NRO a5d5f6c1e3ead022 with the package's shader files, handheld 1280x720. Two sessions: 22:01 to 22:05 (its log stops at once; why is not known) and 22:37 to 22:56 (the full mission).
+NRO a5d5f6c1e3ead022 with the package's shader files, handheld 1280x720. Two sessions: 22:01 to 22:05 (the user quit it; no crash) and 22:37 to 22:56 (the full mission).
 No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same mission, the build without PGO): out/match_runs.py, out/cmp_runs.py.
 
 **Not a like-for-like run: SMAA is on** (the player's menu, `renut_aa_handheld = "SMAA"`, as in run 12); run 10 had 0 frames with it. The frame cap is "60", not "Off".
