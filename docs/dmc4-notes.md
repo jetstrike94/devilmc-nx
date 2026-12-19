@@ -601,3 +601,25 @@ The black pictures left in black3 (2) are the game's own fades. NOT run on the c
 | 1 nothing (control) | differs by 0-0.2 | |
 
 These are the settings the build already has. The scene stands at about 58 fps, held by the GPU (16.8 ms) and the render thread (16.6 ms) alike.
+
+## 22. What slows the boss room of Mission 2 (console run 10, the GPU profiler on)
+
+Handheld, 1280x720, GPU 460.8 MHz, 109 windows of 10 s: 81 at 58 fps or more, 24 at 50 to 58, 4 below 50. out/run10_prof.py, run10_prof2.py and
+run10_cpu2.py read the log. Everything slow from 11:49 on is in the room st009. Two limits, at different times:
+
+**The cutscenes: the GPU** (11:49:23 to 11:49:43 and 11:52:14 to 11:52:54, 36 to 57 fps; the threads together use about 100 % of 300 %).
+
+| pass, ms a frame | 11:49:37 (30.1) | 11:52:28 (22.5) | 11:52:38 (23.7) |
+|---|---|---|---|
+| soft particles, PS 0F0BDF2403BF5EA7, blended: 4 to 7 million pixels, 0.9 ns each | 4.8 | 4.1 | 6.1 |
+| a noise over the whole screen, PS DCCB3B5221163BB2: eight reads of a 3D texture a pixel; cutscenes only in this run | 3.6 | 3.5 | 3.5 |
+| a blur of some 17 reads along a direction, PS 7D5642A4EA58CE81 (motion blur by its form), in part of the frames | 2.4 | 0.3 | 1.1 |
+| everything else | 19.2 | 14.7 | 13.0 |
+
+Checked and NOT the cause: the blur's early alpha block, which would read every sample twice. Its pipelines have the alpha test at always (903 = 8), so
+the block is off. Without the three passes the frame still takes 13 to 19 ms, so faster shaders alone cannot hold 60 there at 1280x720.
+
+**A minute of the fight: the CPU** (11:51:13 to 11:52:04, 51 to 60 fps, GPU 11 to 14 ms, render thread 8 to 9 ms). The main game thread goes from 32 %
+to 80 % of a core, the game's helper threads and the XMA decoder rise with it, all threads together 250 % of 300 %.
+
+Hitches: the two of 0.46 s (11:40, 11:41) are at loads of room st004 from the card. Five shaders compiled, no draw waited for one.

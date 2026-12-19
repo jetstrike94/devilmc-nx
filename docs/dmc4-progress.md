@@ -175,3 +175,7 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   the resolution, dynamic resolution, upscaling and anti-aliasing (SMAA / FXAA) do nothing here; docked would draw at 1080p whatever the row says. To
   make them work: find this game's last 3D composite before the HUD (RenderDoc). Then also: dynamic resolution's target is 34.5 ms (a 30 fps game's),
   and SMAA is on by default, so it would start to run. Not exact: the user's decision. PGO + LTO: a CPU gain only, last, when the user says.
+- **Console run 10 (the user's, 11:35-11:53, Mission 2, the GPU profiler on; out/console/run10).** No error that matters. The slow part is the boss room
+  (st009), notes 22: the cutscenes by the GPU (particles, a full-screen noise, a blur: 8 to 11 ms of 22 to 30), a minute of the fight by the game's main
+  thread. Next, the user's word first: the menu's resolution rows made to work (dynamic resolution; not exact, off by default); then the particle
+  shader's instructions (exact); PGO + LTO last, for the fight. The card still has card_gpuprof.toml: put card_normal.toml back with the next copy.
