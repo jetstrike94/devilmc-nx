@@ -194,3 +194,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **LSFG "60 x2 (120 Hz)" is in (notes 26b), in to_sd, NOT on the card.** The pacing is tried in the emulator only; the shader files cannot be made from the user's DLL yet (wrong Steam branch).
 - **The web installer works in Chrome (notes 27), not published.** Its package is checked file by file and plays in the emulator into Mission 1 with 0 shaders compiled there (the first try made 125: the release list lacked the vertex layouts). LSFG makes real frames in
   the emulator with the lsfg-vk branch's Lossless.dll (notes 26c). Next: PGO + LTO if the user says (it needs a console session with a training build), then the release build again.
+- **The PGO training build is made (notes 28), NOT on the card yet.** Its recording and the merge work; in Ryujinx it stops at the start (the emulator, as far as can be told), so the Switch
+  is its first real test. Sources stay as they are until the final build.

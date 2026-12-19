@@ -766,3 +766,21 @@ game folder; the browser makes the SD card package; nothing is uploaded.
 - The release command needs `--variant-arg=--generic --variant-arg=--raw-inputs --variant-arg=<pipeline_list.bin>` (the installer's README).
 - out/compile_list.mjs compiles a list with the page's own code over kept GLSL: 44 s in place of 13 minutes.
 - Before it is published: the user's word, and first the question of PGO + LTO.
+
+## 28. PGO: the training build (2026-12-19; the user: "Yes build the pgo")
+
+- **Built:** app/out/switch-pgo-gen, the options of app/out/switch plus `-DBANJO_PGO=generate -DBANJO_SWITCH_LTO=ON` (also `-DREX_SWITCH_OPUS=OFF`, as the everyday build).
+  14 minutes, 101,811,616 bytes, sha dbbdd89ccef5cde3, from commit 99c8dbe4. Kept as out/renut_pgo_training.nro. The game's shaders are inside (release shaders OFF), so
+  the card's present files go with it.
+- **Until the final build is done: no change to a source file or a compile option**, or the changed functions lose their counts.
+- **Recording and merging work:** the emulator runs wrote pgo/banjo_pgo_1.stream after 2 minutes (3.4 MB); tools/pgo_merge.py made 595 .gcda of it, one for each of the 595
+  instrumented objects. They were moved out again: pgo-inplace holds README.txt only. The test streams (out/pgo_teststreams) are not training data.
+- **The training build does NOT get into the game in Ryujinx.** 5 starts of 5 stop right after the main guest thread starts (the everyday build passes there in 1 s, same
+  settings, same day). So neither its picture nor its stability in play is tested.
+  - Seen through the emulator's GDB port (attach only after the stop: attached during the start, it stops somewhere else): the main guest thread stands at the first
+    instruction of a block (sub_822D9A18+0x3A0, after the seeding loop of a random generator), 0 ms of CPU, no system call; a single step does not move it.
+  - Ruled out: our watchdog or a suspend call pausing it (their counters are 0), the emulator's 256 MB JIT region (the everyday build passes it too), its memory mode
+    (HostMapped and HostMappedUnsafe the same).
+  - Taken from that, not proven: the stop is inside Ryujinx, while it translates the next block. A real CPU has nothing to wait for there. The host side was not looked at.
+- **Next:** the user plays it on the Switch (about 20 minutes, Mission 2's fights above all), the stream comes back, then app/out/switch-pgo-use.
+  The card's present NRO to put back: out/console/after_run11_copy/dmc4-nx.nro (sha 5bf3e07275add4bc).
