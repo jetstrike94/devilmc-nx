@@ -872,3 +872,11 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - The installer's release/deko3d_glsl.dict (128 KB) is readable text of the game's translated shaders.
 - The source repository: no game file, no generated code (app/generated is ignored), no game art in the present tree or of this game in the history. Open points: reNut has no licence file, its author's permission is for
   ChanseyIsTheBest's ports (does it cover this one?); the base's Beautiful Katamari cover is still in the history; the readme's Install part points to the installer.
+
+## 35. What is new upstream (2026-12-20, read only, nothing taken)
+
+- renut_nx_ultimate_installer: one commit after the local copy (3f8d5d8c), 9e07c8d8: wasm/uam and the DKSH tag to bnx7. Ours has both already, with a later uam (the port's own).
+- The base: after a362ebfb, cbb77d8b (ports 977-984) and 4618885d (985-987). For the postponed update: 960 (the Switch's exception handler commits guest memory on its first touch; that touch was fatal),
+  949 (uam checks a pixel shader's colour outputs), MAKO, 985-987.
+- **Port 976's bug (tools/call_reloads.py did not see calls of named functions) does not touch this game:** our release was made with the old tool, so both versions were run on copies of app/generated taken back
+  to that step: 58 places each, the same 58, and the release's. The only named functions here are xstart and the register save / restore helpers.
