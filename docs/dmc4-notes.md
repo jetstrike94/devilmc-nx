@@ -801,3 +801,26 @@ game folder; the browser makes the SD card package; nothing is uploaded.
 - **For the card:** to_sd_final (NRO, deko3d_glsl.bin, deko3d_shaders.bin with its index, pipeline_list.bin): the release NRO holds no game shader, so deko3d_glsl.bin must go with it.
   Not copied: the user's word first. The card has the training NRO until then.
 - From now a source change costs its functions their counts: small fixes are fine, a change to the draw path wants a new training run.
+
+## 30. The PGO + LTO build on the console (run 13, 2026-12-19, all of Mission 2)
+
+NRO a5d5f6c1e3ead022 with the package's shader files, handheld 1280x720. Two sessions: 22:01 to 22:05 (its log stops at once; why is not known) and 22:37 to 22:56 (the full mission).
+No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same mission, the build without PGO): out/match_runs.py, out/cmp_runs.py.
+
+**Not a like-for-like run: SMAA is on** (the player's menu, `renut_aa_handheld = "SMAA"`, as in run 12); run 10 had 0 frames with it. The frame cap is "60", not "Off".
+
+| Scene (run 10 / run 13) | fps | render thread ms | GPU ms | draws |
+|---|---|---|---|---|
+| first fight | 58.7 / 54.5 | 8.2 / 5.1 | 15.7 / 18.1 | 349 / 300 |
+| the crowd, 22:42:10 | 59.3 / 52.7 | 11.1 / 8.2 | 14.8 / 18.1 | 764 / 776 |
+| room st004 | 58.8 / 55.9 | 11.7 / 8.2 | 14.9 / 17.3 | 536 / 506 |
+| boss fight, the minute the CPU held (notes 22) | 55.3 / 56.8 | 8.0 / 5.3 | 11.9 / 14.5 | 328 / 299 |
+| boss scenes | 48.3 / 44.6 | 7.4 / 5.2 | 20.3 / 22.2 | 380 / 377 |
+| last scenes | 47.8 / 45.1 | 6.4 / 4.5 | 20.5 / 21.9 | 245 / 243 |
+
+- **The render thread: 24.4 to 16.6 us a draw (median of the windows with 200 draws or more), 32 % less.**
+- **The whole mission: 57.5 to 55.7 fps on average, because the GPU takes 1.4 to 3.3 ms more in like scenes.** Windows under 58 fps with the GPU at 16 ms or more: 12 to 40; with less: 12 to 8.
+  SMAA is the likely cause (the one picture setting that differs). NOT proven: no run of this build without it.
+- Shaders: 23 made on the console, all in the background; 0 draws waited. The run adds 130 pipeline records (out/pipeline_list_run13.bin, 6,254): for the installer's release before it is published.
+- Long frames (50 ms or more): 68 / 65, the longest 0.46 / 0.47 s; those of 100 ms or more nearly all with the GPU at 2 to 4 ms (loads and fades), so PGO does not change them.
+- **Next:** the same mission with the handheld anti-aliasing at Off.

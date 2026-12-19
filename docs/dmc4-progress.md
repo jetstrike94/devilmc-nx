@@ -198,3 +198,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   is its first real test. Sources stay as they are until the final build.
 - **The PGO + LTO build is made (notes 29), in to_sd_final, NOT on the card yet.** The user's 33-minute training run was good. The installer's release has the new NRO, its package is checked;
   it plays in the emulator. Its speed on the Switch is not measured: next, a console run in Mission 2 to compare with run 10. The installer is not published.
+- **The PGO + LTO build is on the card and played through Mission 2 (run 13, notes 30).** The render thread needs 32 % less a draw. The fps is not higher yet: the player's SMAA was on and
+  the GPU holds the frame. Next: the same mission with SMAA off; then the installer's release with run 13's pipeline records.
