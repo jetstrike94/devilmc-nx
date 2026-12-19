@@ -659,6 +659,10 @@ console times there, 540 to 720 lines: MAKO 1.50 ms (FP16; 1.84 and 2.33 the oth
 
 ## 24. FSR draws the 3D at 540 lines by itself (2026-12-19)
 
+**Undone the same day at the user's word ("revert to the base's fsr implementation"), commit 1833a82e: the key, the help text and the shaders' if / else are
+gone; FSR is the filter alone and the resolution rows say the 3D's size. FSR's early return is therefore back, and with it FSR Full's purple dark areas
+in Ryujinx (the hardware takes the return). What follows is kept for the fix and the cause.**
+
 The user: "fixed handheld reso should be 1280 x 720, with FSR it should create a 720p by upscaling a 540p base on quality mode". In the base, FSR 1 is
 only the filter: the 3D's size is the resolution row's alone, so FSR with 1280x720 chosen had nothing to scale.
 
@@ -676,3 +680,18 @@ for a hand-off.
 Emulator, by hand, one run with the filters taking turns every 15 s (`renut_diag_bench_cycle = "up:2,up:5,up:0"`): title, Mission 2's opening, mission
 screen, tutorial card, plaza with two enemies: the colours right with each, the HUD at 1280x720, "Render resolution" 960x540 with both FSRs and 1280x720 with
 bilinear, no shader warning. The menu's row itself was not pressed (the cycle goes through the same function). NOT run on the console.
+
+## 25. The newer base and MAKO: started, put off by the user (2026-12-19)
+
+The user: "revert to the base's fsr implementation, also update the base and add mako for comparison", then "cancel the mako rebasing for now, we'll take it
+up in another update". The port is back at 1833a82e; nothing of the newer base is in master. For that update:
+
+- **../base-new**: a clone of github.com/ChanseyIsTheBest/renut_nx_ultimate_base at a362ebfb (ports 906-976). D:\renut-ultimate\base was not touched (8f48c3d5).
+- **Branch base-a362ebfb**: the newer base's files as one commit on our first one (no history, our line ends; out/base_merge_commit.py). **Branch
+  base-update-976** (40abe524): it merged into 1833a82e, 8 conflicts in 7 files resolved. Our hooks, native lists and settings kept; Katamari's SDK natives off
+  (`RENUT_KATAMARI_SDK_NATIVES`); D3DResource_AddRef / Release in the base's short form at 8216FF90 and 82170008. It has never been built.
+- **Left to do there:** MAKO is `banjo_renut_upscale_filter` 6 and its sharpness a menu row. The code has to be generated again (out/regen.sh; batch 8, the
+  reloads after calls off, the raw rule of port 974; about 75 minutes last time) and all of the Switch build compiled (sdk/include/rex/ppc/context.h changed). uam
+  (patch 19) and XenosRecomp (ports 915, 916) have to be built and the 2,070 shaders translated before the shader cache is made again. The PC's uam of the
+  newer source is in out/deko3d_tools/uam-build_976.
+- **out/deko3d_tools/uam-build** is a copy of shadow-nx's folder: its CMakeCache points there. tools/deko3d_build_tools.bat stops on it; give it an empty folder.

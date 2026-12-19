@@ -188,3 +188,5 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **FSR draws the 3D at 540 lines by itself (the user's wish; notes 24).** `dmc4_fsr_base_percent` 75: with 1280x720 chosen, FSR Full and Lite upscale 960x540
   (docked 1920x1080 from 1408x792). FSR's two shaders are if / else now: their early return gave wrong colours in the emulator. One emulator run by hand with the filters in
   turn: right. The shader cache is the same file (none missing). The new NRO is in to_sd, NOT on the card: the user's word first.
+- **FSR is the base's again (the user's word, 1833a82e); the base update with MAKO was started and put off (the user's word; notes 25).** The merge waits on the
+  branch base-update-976, not built. The renderer is the one on the card (a4f87729's code). to_sd has the card's NRO 5bf3e072 again.
