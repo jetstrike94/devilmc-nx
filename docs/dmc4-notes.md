@@ -555,3 +555,49 @@ it. 52 released. No wrong picture seen, no new error. About 12 small ones (0.6 M
 
 **Not shown by the emulator:** SASRT's port once hung the console's GPU with releases of idle textures, cause not found. This release is rarer and waits
 600 frames, but a console run has to confirm it. `dmc4_release_dead_resolves = false` brings the old behaviour back.
+
+## 21. The black flicker: a target built after the clear of its memory (2026-12-19)
+
+In play, now and then, one frame had no 3D scene: black, with the HUD drawn as usual (console run 8: 4 of 588 frames of a video). The emulator does it
+too, in the first plaza of Mission 2 and in the cutscene before it.
+
+**How it was found.** A recorder (render/dmc4_black_trace.h, compiled in only with `DMC4_BLACK_TRACE 1`) keeps the last 16 frames' clears, resolves, view
+copies, targets built and draws, and writes them out when the middle of a captured frame is black after one that was not. Seven lost frames in the first
+run: in each the 1280x720 colour and depth targets had been built in that very frame.
+
+**The cause.** The game draws its frame at 2x in two tiles of 1280x384 and clears colour and depth together through a 640x384 view at 4x: the same 768
+EDRAM tiles with a quarter of the pixels. On the console that is one memory. The host keeps a target per view, and that clear reached
+
+- colour targets of another layout, only if they were there already (vivapinata-nx's `edram_wiped`);
+- depth targets never. They were right only because each frame ends by clearing its own depth.
+
+The game changes between this layout and a 1280x720 one at 1x from scene to scene and in fights. A view unused for 250 ms is retired
+(`banjo_renut_keep_unused_targets`) and built again when the game comes back to it: just after the clear. Its depth was then whatever the memory held, the
+whole scene failed the depth test, and the next frame was right again.
+
+**The fix (`dmc4_edram_wipe_late_targets`, on).** The last 32 clears are kept with the EDRAM tiles they filled. A target built over tiles a clear filled
+starts with that clear, and a depth target takes one made through another view before its next draw or resolve; neither if anything was written there
+since. The tiles are counted from the game's own surface size (1280x384), not from the host target's (1280x720): the first version used the host's and
+the plaza still lost 9 frames. A target that holds that clear already is left alone, so an ordinary gameplay frame has no extra clear.
+
+**Checked in the emulator, played by hand,** every picture the capture could take looked at by the recorder (about 25 a second):
+
+| Run | Lost scene frames |
+|---|---|
+| black1, without the fix | 7 of 10 black pictures, then stopped |
+| black2, first version (host's size) | 9 in the plaza, the recorder's limit |
+| black3, the fix | 0 in about 4,000 pictures of the plaza, fighting and standing |
+
+The black pictures left in black3 (2) are the game's own fades. NOT run on the console yet.
+
+**Speed, from console run 8** (the same scene held still in Mission 2; 20 s halves; 09:54 to 10:00 partly left out for the screenshots):
+
+| Switch | GPU ms on / off | Kept |
+|---|---|---|
+| 257 tiled caching | 18.8-19.05 / 16.6-16.85 | off |
+| 74 the display's picture read from its target | 16.7-16.9 / 17.3-17.5 | on |
+| 256 depth without a stencil plane | 16.75-16.84 / 16.9-17.2 | on |
+| 258 lazy depth decompression | 16.79-17.05 / 16.68-16.97 | off |
+| 1 nothing (control) | differs by 0-0.2 | |
+
+These are the settings the build already has. The scene stands at about 58 fps, held by the GPU (16.8 ms) and the render thread (16.6 ms) alike.

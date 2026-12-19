@@ -2,6 +2,7 @@
  * @file    gpu/render/textures.cpp
  */
 #include "renut_engine/gpu/render/textures.h"
+#include "renut_engine/gpu/render/dmc4_black_trace.h"  // dmc4-nx, diagnostic
 #include "renut_engine/gpu/render/resolved_va_table.h"  // port 618
 #include "renut_engine/gpu/render/untile_row.h"  // port 530
 #include <rex/latched_switch.h>  // port 459
@@ -2666,6 +2667,9 @@ void Dmc4DeadResolvesStepLocked() {
 void AdvanceTextureFrameLocked() {
   ++g_frame;
   g_texture_frame = g_frame;
+#if DMC4_BLACK_TRACE
+  dmc4_trace::NextFrame(g_frame);
+#endif
   ApplyUnlocksLocked();
   Dmc4DeadResolvesStepLocked();  // dmc4-nx
   if (g_frame % kEvictCheckFrames == 0)

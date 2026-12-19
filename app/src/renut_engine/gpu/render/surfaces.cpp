@@ -4,6 +4,7 @@
 #include "renut_engine/gpu/ssasr_host50.h"  // ssasr-nx (2026-11-26, batch 4)
 #include <rex/latched_switch.h>  // port 459
 #include "renut_engine/gpu/render/surfaces.h"
+#include "renut_engine/gpu/render/dmc4_black_trace.h"  // dmc4-nx, diagnostic
 
 #include <algorithm>
 #include <atomic>
@@ -1478,6 +1479,153 @@ bool EdramSpansIntersect(const EdramSpan &a, const EdramSpan &b) {
   return a.count() && b.count() && (((b.base - a.base) & 2047u) < a.count() || ((a.base - b.base) & 2047u) < b.count());
 }
 
+// dmc4-nx (2026-12-19; see surfaces.h). The game clears its 1280x720 frame, colour and depth, through a 640x360 (or 640x384)
+// 4x view of the same EDRAM, a quarter of the pixels. The host keeps a target per view: the 1280x720 ones got that clear as
+// colour only, and only when they were there already. Built after it (first use, or retired after banjo_renut_kept_targets'
+// 250 ms unused: the game changes between two layouts of its frame from scene to scene and in fights), their depth was what
+// the memory held, every draw of the scene failed the depth test, and one frame was black with only its HUD.
+REXCVAR_DEFINE_BOOL(dmc4_edram_wipe_late_targets, true, "DMC4/Renderer",
+                    "A target built over EDRAM that a clear through another view filled starts with that clear, and a depth "
+                    "target takes such a clear before its next draw, when nothing was written there since. false: only "
+                    "colour targets that exist at the clear take it, as the base. Read at start")
+    .lifecycle(::rex::cvar::Lifecycle::kInitOnly);
+static bool EdramWipeLateTargetsOn() {
+  static const bool on = REXCVAR_GET(dmc4_edram_wipe_late_targets);
+  return on;
+}
+// The tiles of the surface the game made, not of the host's target: with predicated tiling the target covers the frame
+// (1280x720) and the surface one tile of it (1280x384, at 2x 768 EDRAM tiles; the clear's 640x384 at 4x is the same 768).
+// The game's clear of that memory runs for each tile, so it is the whole target's.
+static EdramSpan EdramGuestSpanOf(const HostSurface *s) {
+  EdramSpan e = EdramSpanOf(s);
+  const u32 height = std::min(u32(d3d::SurfaceHeight(s->size_word)), u32(s->height));
+  if (height)
+    e.rows = (height * e.samples_y + 15) / 16;
+  return e;
+}
+// A clear's filled tiles: the whole tile columns c0..c1 and rows r0..r1 of the span of the surface cleared.
+struct EdramClearRecord {
+  EdramSpan span;
+  u32 c0 = 0, c1 = 0, r0 = 0, r1 = 0;
+  bool depth_kind = false;
+  uint64_t seq = 0;  // the clear's write sequence (0: none)
+  float color[4] = {};
+  int8_t kind = -1;
+  float depth = 0.0f;
+  uint32_t stencil = 0, format = 0;
+  bool Fills(const EdramSpan &t) const {
+    const u32 tiles = t.count();
+    if (!tiles || tiles > 2048 || !span.columns)
+      return false;
+    const u32 first = (t.base - span.base) & 2047u;
+    if (c0 == 0 && c1 == span.columns)  // whole rows of tiles: one run
+      return first >= r0 * span.columns && first + tiles <= r1 * span.columns;
+    for (u32 i = 0; i < tiles; ++i) {
+      const u32 offset = (first + i) & 2047u, row = offset / span.columns, column = offset % span.columns;
+      if (row < r0 || row >= r1 || column < c0 || column >= c1)
+        return false;
+    }
+    return true;
+  }
+};
+EdramClearRecord g_edram_clears[32];  // the latest clears, round
+uint32_t g_edram_clear_next = 0;
+
+bool EdramWrittenSinceLocked(const HostSurface *surface, uint64_t seq) {
+  if (g_surface_write_seq <= seq)
+    return false;
+  const EdramSpan mine = EdramGuestSpanOf(surface);
+  for (const auto &[key, target] : g_targets) {
+    (void)key;
+    if (target && target.get() != surface && target->texture && target->write_seq > seq &&
+        EdramSpansIntersect(mine, EdramGuestSpanOf(target.get())))
+      return true;
+  }
+  return false;
+}
+
+// Marked, not cleared: the next draw or resolve of it clears (ApplyDepthWipeBeforeDrawLocked), if nothing is written first.
+static void MarkDepthWiped(HostSurface *d, const EdramClearRecord &r) {
+  d->depth_wiped = true;
+  d->depth_wiped_writes = d->writes;
+  d->depth_wiped_seq = r.seq;
+  d->depth_wiped_depth = r.depth;
+  d->depth_wiped_stencil = r.stencil;
+}
+// D24S8 and D24FS8 hold a depth as other bits: only a clear to all zeros is the same in both.
+static bool SameDepthBits(const HostSurface *d, const EdramClearRecord &r) {
+  return (d->format_word & 0x3F) == r.format || (r.depth == 0.0f && !(r.stencil & 0xFF));
+}
+
+void NoteEdramClearLocked(const HostSurface *surface, const plume::RenderRect &rect, const float *color, int kind,
+                          float depth, uint32_t stencil) {
+  if (!EdramWipeLateTargetsOn() || !surface)
+    return;
+  EdramClearRecord r;
+  r.span = EdramGuestSpanOf(surface);
+  if (!r.span.columns)
+    return;
+  const u32 left = u32(std::max(rect.left, 0)) * r.span.samples_x, right = u32(std::max(rect.right, 0)) * r.span.samples_x;
+  const u32 top = u32(std::max(rect.top, 0)) * r.span.samples_y, bottom = u32(std::max(rect.bottom, 0)) * r.span.samples_y;
+  r.c0 = (left + r.span.tile_samples_x - 1) / r.span.tile_samples_x;
+  // A clear as wide as the target fills its last tile too, though the width may end inside it.
+  r.c1 = rect.right >= int32_t(surface->info_word & 0x3FFF) ? r.span.columns
+                                                            : std::min(right / r.span.tile_samples_x, r.span.columns);
+  r.r0 = (top + 15) / 16;
+  r.r1 = std::min(bottom / 16, r.span.rows);
+  if (r.c1 <= r.c0 || r.r1 <= r.r0)
+    return;
+  r.depth_kind = surface->depth;
+  r.seq = surface->write_seq;
+  r.kind = int8_t(kind);
+  if (color)
+    std::memcpy(r.color, color, sizeof(r.color));
+  r.depth = depth;
+  r.stencil = stencil;
+  r.format = surface->format_word & 0x3F;
+  g_edram_clears[g_edram_clear_next++ % std::size(g_edram_clears)] = r;
+  if (!r.depth_kind)
+    return;  // the colour targets there now: ColorEdramWipedLocked
+  for (const auto &[key, target] : g_targets) {
+    (void)key;
+    if (target && target.get() != surface && target->texture && target->depth && SameDepthBits(target.get(), r) &&
+        r.Fills(EdramGuestSpanOf(target.get())))
+      MarkDepthWiped(target.get(), r);
+  }
+}
+
+// A target just built: the latest clear that filled its EDRAM, when nothing was written there since.
+static void TakeEdramClearLocked(HostSurface *surface) {
+  surface->edram_wiped = surface->edram_wiped_guest = false;
+  surface->depth_wiped = false;
+  if (!EdramWipeLateTargetsOn())
+    return;
+  const EdramSpan mine = EdramGuestSpanOf(surface);
+  const EdramClearRecord *best = nullptr;
+  for (const EdramClearRecord &r : g_edram_clears)
+    if (r.seq && (!best || r.seq > best->seq) && EdramSpansIntersect(r.span, mine) && r.Fills(mine))
+      best = &r;
+  if (!best || best->depth_kind != surface->depth || EdramWrittenSinceLocked(surface, best->seq))
+    return;
+  if (surface->depth) {
+    if (!SameDepthBits(surface, *best))
+      return;
+    MarkDepthWiped(surface, *best);
+  } else {
+    surface->edram_wiped = surface->edram_wiped_guest = true;
+    surface->edram_wiped_kind = best->kind;
+    surface->blur_wiped_seq = best->seq;
+    surface->edram_wiped_generation = surface->generation;
+    surface->edram_wiped_writes = surface->writes;
+    std::memcpy(surface->edram_wiped_color, best->color, sizeof(surface->edram_wiped_color));
+  }
+  static uint64_t total = 0;
+  if (std::has_single_bit(++total))
+    RGPU_INFO("[renut] dmc4_edram_wipe_late_targets: {} target {:08X} {}x{} built over EDRAM a clear had filled: it starts "
+              "with that clear; {} so far", surface->depth ? "depth" : "colour", surface->guest_va, surface->width,
+              surface->height, total);
+}
+
 // vivapinata-nx (2026-11-04, e242c74b; see surfaces.h).
 void ColorEdramWipedLocked(const HostSurface *surface, const plume::RenderRect &rect, std::vector<HostSurface *> &out) {
   out.clear();
@@ -2089,6 +2237,9 @@ HostSurface *GetHostSurfaceSlow(u32 surface_va, const d3d::SurfaceDesc *desc) {
     slot->guest_va = surface_va;
   }
   ++g_surface_epoch;
+  DMC4_TRACE("BUILD {:08X} {} {}x{} (was {}x{}) color info {:08X} info {:08X} format {:08X} key {:X}", surface_va,
+             depth ? "depth" : "colour", min_width, min_height, slot->width, slot->height, u32(desc->ColorInfo),
+             u32(desc->SurfaceInfo), u32(desc->Format), key);
   ++g_sasrt_table_epoch;  // sasrt-nx (2026-11-09, sasrt_rt_restore_candidates; port 54): a target built
   if (!BuildTarget(*slot, *desc, min_width, min_height, scale))
     return nullptr;
@@ -2099,6 +2250,7 @@ HostSurface *GetHostSurfaceSlow(u32 surface_va, const d3d::SurfaceDesc *desc) {
                                                     : plume::RenderTextureLayout::COLOR_WRITE);
     cmd->discardTexture(slot->texture.get());
   }
+  TakeEdramClearLocked(slot.get());  // dmc4-nx (dmc4_edram_wipe_late_targets)
   return slot.get();
 }
 
@@ -2112,6 +2264,7 @@ HostSurface *GrowDepthToColourLocked(u32 surface_va, HostSurface *depth, uint32_
   if (!desc || FindHostSurfaceLocked(surface_va) != depth)
     return depth;
   const uint32_t min_width = std::max(width, depth->width), min_height = std::max(height, depth->height);
+  DMC4_TRACE("GROWN {:08X} {}x{} to {}x{}", surface_va, depth->width, depth->height, min_width, min_height);
   RGPU_INFO("Depth target {:08X}: {}x{} grown to {}x{}, the colour target over it (rr6_depth_covers_colour)", surface_va,
             depth->width, depth->height, min_width, min_height);
   RetireTarget(*depth);
@@ -2123,6 +2276,7 @@ HostSurface *GrowDepthToColourLocked(u32 surface_va, HostSurface *depth, uint32_
     TransitionSurfaceLocked(depth, plume::RenderTextureLayout::DEPTH_WRITE);
     cmd->discardTexture(depth->texture.get());
   }
+  TakeEdramClearLocked(depth);  // dmc4-nx (dmc4_edram_wipe_late_targets)
   return depth;
 }
 

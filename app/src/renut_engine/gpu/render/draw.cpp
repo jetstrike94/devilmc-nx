@@ -2,6 +2,7 @@
  * @file    gpu/render/draw.cpp
  */
 #include "renut_engine/gpu/render/draw.h"
+#include "renut_engine/gpu/render/dmc4_black_trace.h"  // dmc4-nx, diagnostic
 #include "renut_engine/gpu/render/oob_triangles.h"  // ssasr-nx (ssasr_oob_triangles; port 394)
 #include "renut_engine/gpu/render/texture_layout.h"  // ssasr-nx (2026-11-28): TiledOffset2D (small readbacks)
 #include "renut_engine/gpu/render/texture_int_rule.h"  // port 569
@@ -4169,6 +4170,43 @@ void Dmc4LeanReport() {
   if (dc & 1u) [[unlikely]]
     Dmc4StencilDrawLocked(t.depth, dc, u32(device.dev().m_ValuesPacket.StencilRefMask));
 }
+#if DMC4_BLACK_TRACE
+static std::string TrS(const HostSurface *s);
+#endif
+// dmc4-nx (2026-12-19, dmc4_edram_wipe_late_targets): a clear of depth and stencil made through another view of this depth
+// target's EDRAM, before its next draw or resolve, when nothing was written there since. Before the draw's pipeline is
+// chosen: the clear may change the target's format (dmc4_depth_lean).
+void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, const float color[4], float depth, u32 stencil);
+[[gnu::noinline]] void ApplyDepthWipeLocked(HostSurface *d) {
+  const bool still = d->texture && d->depth_wiped_writes == d->writes && !EdramWrittenSinceLocked(d, d->depth_wiped_seq);
+  d->depth_wiped = false;
+  DMC4_TRACE("DEPTH WIPE {} still {}", TrS(d), still);
+  if (!still || (d->clear_generation == d->generation && d->clear_writes == d->writes && d->clear_depth_known &&
+                 d->clear_stencil_known && d->clear_depth == d->depth_wiped_depth &&
+                 d->clear_stencil == (d->depth_wiped_stencil & 0xFF)))
+    return;  // written since, or it holds that clear already
+  Targets wiped;
+  wiped.depth = d;
+  wiped.width = d->width;
+  wiped.height = d->height;
+  wiped.scale = d->scale;
+  wiped.guest_width = d3d::SurfaceWidth(d->size_word);
+  wiped.guest_height = d3d::SurfaceHeight(d->size_word);
+  const float none[4] = {};
+  ClearTargets(wiped, 0x30, plume::RenderRect(0, 0, int32_t(d->width), int32_t(d->height)), none, d->depth_wiped_depth,
+               d->depth_wiped_stencil);
+  g_bound.framebuffer = nullptr;
+  static uint64_t total = 0;
+  if (std::has_single_bit(++total))
+    RGPU_INFO("[renut] dmc4_edram_wipe_late_targets: depth target {}x{} takes the clear ({:.3f}, stencil {}) made through "
+              "another view; {} so far, frame {}", d->width, d->height, d->depth_wiped_depth, d->depth_wiped_stencil & 0xFF,
+              total, TextureFrameLocked());
+}
+[[gnu::always_inline]] inline void ApplyDepthWipeBeforeDrawLocked(const Targets &t) {
+  if (t.depth && t.depth->depth_wiped) [[unlikely]]
+    ApplyDepthWipeLocked(t.depth);
+}
+
 // Before a clear binds its targets (after its hand-overs): a whole clear of depth and stencil replaces everything the target
 // holds, so the format may change there with nothing to copy. A stencil cleared to anything but 0 needs the plane.
 void Dmc4LeanBeforeClearLocked(HostSurface *d, const plume::RenderRect &rect, u32 flags, u32 stencil) {
@@ -4565,6 +4603,19 @@ inline bool S4ep2ViewSync32FloatOn() {
   static const bool on = REXCVAR_GET(s4ep2_view_sync_32float) && AsuraViewSync32bppOn();
   return on;
 }
+#if DMC4_BLACK_TRACE
+static std::string TrS(const HostSurface *s) {
+  if (!s) return "-";
+  return fmt::format("{}[{:08X} e{:03X} f{:02X} {}x{} x{} g{} w{} q{} h{}]", s->depth ? "Z" : "C", s->guest_va,
+                     u32(s->color_info_word) & 0xFFF, s->depth ? (s->format_word & 0x3F) : (u32(s->color_info_word) >> 16) & 0xF,
+                     s->width, s->height, int(s->samples), s->generation, s->writes, s->write_seq, u32(s->handed));
+}
+static std::string TrT(const HostTexture *t) {
+  if (!t) return "-";
+  return fmt::format("T[{:08X} {}x{}{}{} sig {:X}]", t->guest_va, t->width, t->height, t->handed_from ? " in " + TrS(t->handed_from) : "",
+                     t->held_current ? " held" : "", t->resolve_signature & 0xFFFF);
+}
+#endif
 // Before a draw, each colour target it writes takes what another 32bpp view of its EDRAM wrote after it. Called by both
 // draw paths before BindTargets, with the key on only; the draw's own binds follow (g_bound is reset, as by port 179's
 // carry). (The port also skips it for a list of its own full-screen overwrite shaders, asura_sync_view_skip_overwrite:
@@ -18695,6 +18746,62 @@ void DepthOverwriteBeforeDrawLocked(plume::RenderCommandList *cmd, const GuestDe
 #endif
 }
 
+#if DMC4_BLACK_TRACE
+// A draw: full-screen passes (at most 6 vertices) with their textures and pixel constants, the others counted by target.
+static void TraceDraw(const u8 *device_state, const ReplayConstants *replay, const Targets &t, const ShaderRecord *vs,
+                      const ShaderRecord *ps, const DrawCall &call, u32 mask, u32 blend, u32 dc) {
+  static std::string last;
+  static uint64_t count = 0, last_frame = 0;
+  const HostSurface *c = t.color_count ? t.colors[0] : nullptr;
+  std::string where = fmt::format("{:08X} e{:03X} {}x{} g{} / {:08X} {}", c ? c->guest_va : 0,
+                                  c ? u32(c->color_info_word) & 0xFFF : 0, c ? c->width : 0, c ? c->height : 0,
+                                  c ? c->generation : 0, t.depth ? t.depth->guest_va : 0, mask != 0);
+  const bool small = call.count <= 6;
+  if (where != last || small || last_frame != TextureFrameLocked()) {
+    if (count)
+      dmc4_trace::Note(fmt::format("draws {} -> {}", count, last));
+    count = 0;
+    last = where;
+    last_frame = TextureFrameLocked();
+  }
+  if (!small) {
+    ++count;
+    return;
+  }
+  const GuestDevice device(device_state);
+  std::string tex, con;
+  if (ps && ps->entry)
+    for (u32 bits = ps->entry->textureFetchMask; bits; bits &= bits - 1) {
+      const u32 r = u32(std::countr_zero(bits));
+      if (r >= d3d::kTextureFetchSlots)
+        break;
+      const u32 va = device.U32(d3d::kDeviceOffsetTextures + r * 4);
+      tex += fmt::format(" t{} {:08X}{}", r, va, TrT(va ? FindHostTextureLocked(va) : nullptr));
+    }
+  const FloatConstants k = DrawFloatConstants(device_state, replay, true);
+  for (u32 r = 0; r < 24; ++r) {
+    const u8 *p = k.Register(r);
+    float f[4];
+    bool any = false;
+    for (int i = 0; i < 4; ++i) {
+      u32 w;
+      std::memcpy(&w, p + 4 * i, 4);
+      w = __builtin_bswap32(w);
+      any |= w != 0;
+      std::memcpy(&f[i], &w, 4);
+    }
+    if (any)
+      con += fmt::format(" c{}({:.4g} {:.4g} {:.4g} {:.4g})", r, f[0], f[1], f[2], f[3]);
+  }
+  dmc4_trace::Note(fmt::format("PASS vs {:016X} ps {:016X} prim {} n{} mask {:X} blend {:08X} dc {:08X} -> {} {};{};{}",
+                               vs ? vs->hash : 0, ps ? ps->hash : 0, u32(call.primitive), call.count, mask, blend, dc, TrS(c),
+                               TrS(t.depth), tex, con));
+}
+#define DMC4_TRACE_DRAW(...) TraceDraw(__VA_ARGS__)
+#else
+#define DMC4_TRACE_DRAW(...) ((void)0)
+#endif
+
 int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayConstants *replay) {
   ::renut::gpu::census::Scope census_scope(::renut::gpu::census::kFastDraw);  // blur-nx (2026-11-17)
   // pgr4-nx (2026-12-08): the census switch read once (a call and a guard at ~40 places a draw before), and its arrays
@@ -19038,6 +19145,7 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
     }
   }
   const Targets &targets = targets_changed ? gathered : f.targets;
+  ApplyDepthWipeBeforeDrawLocked(targets);  // dmc4-nx (dmc4_edram_wipe_late_targets)
   Dmc4StencilBeforeDrawLocked(targets, device);  // dmc4-nx (dmc4_depth_lean)
   // pgr4-nx (2026-12-08, renut_kept_targets_unhanded, A/B 533): the draw before's targets, seen holding no hand-over at
   // this generation: none of the tests below that read their 'handed' counts can find one.
@@ -20627,6 +20735,8 @@ int FastDrawLocked(const u8 *device_state, const DrawCall &call, const ReplayCon
   }
   if (steady_on) [[unlikely]]
     steady_sub[15] += SteadyTicks() - steady_sub_t15;
+  DMC4_TRACE_DRAW(device_state, replay, targets, vs, ps, call, f.kp_hot.color_mask,
+                  f.kp ? u32(f.kp->blend_control[0]) : 0u, f.kp_hot.depth_control);
   f.seq = chain.seq;
   f.handed_none_gen = handed_none_gen;  // pgr4-nx (A/B 533): with the targets kept below
   if (targets_changed) {
@@ -24704,6 +24814,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
     targets.depth = nullptr;
     targets.depth_dropped = true;
   }
+  ApplyDepthWipeBeforeDrawLocked(targets);  // dmc4-nx (dmc4_edram_wipe_late_targets)
   Dmc4StencilBeforeDrawLocked(targets, device);  // dmc4-nx (dmc4_depth_lean)
   // banjo-nx (2026-10-20, NOT exact, banjo_renut_fur_shells = N > 1, the user's call): the fur family's meshes are drawn
   // once a shell, shell by shell (each shell draws every part of the body: RenderDoc of Ryujinx shows the same four
@@ -25892,6 +26003,7 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
   // sasrt-nx (2026-11-08, sasrt_gpu_exp_export_twice): a memexport draw drawn twice (the second writes the same bytes).
   const bool export_twice = g_ds_keys.export_twice;
   for (int pass = 0; pass < (export_count && export_twice ? 2 : 1); ++pass) {
+  DMC4_TRACE_DRAW(device_state, replay, targets, vs, ps, call, key.color_mask, key.blend_control[0], key.depth_control);
   if (geometry.indexed) {
     SetIndexBuffer(cmd, geometry.index_view);
     // banjo-nx: instanced for a tessellation grid (banjo_gpu_tess_grid); 1 for every other indexed draw.
@@ -26215,6 +26327,7 @@ void CompleteLevelReadbacksLocked(uint32_t slot) {
           std::memcpy(guest + at, &v, 4);
         }
       }
+      DMC4_TRACE("READ BACK level {} {}x{} to {:08X}: texel 0 {:08X}", r.level, r.width, r.height, r.guest_pa, first);
       if (g_level_readbacks_done++ < 16 || (g_level_readbacks_done & 0xFFF) == 0)
         RGPU_INFO("[renut] level resolve readback {}: level {} {}x{} (host {}x{}, format {}) to guest {:08X} at {},{} "
                   "({}, pitch {}, endian {}), texel 0 {:08X}, {} outside the level skipped (nier_resolve_level_readback)",
@@ -27575,6 +27688,9 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
         "CLEAR flags={:X} rect=({},{})-({},{}) target={}x{} color=({:.2f},{:.2f},{:.2f},{:.2f}) depth={:.3f} stencil={}",
         flags, rect.left, rect.top, rect.right, rect.bottom, t.width, t.height, c0, c1, c2, c3, depth, stencil));
   }
+  DMC4_TRACE("CLEAR {:X} {},{}-{},{} {} {} color {} {} {} {} depth {}", flags, rect.left, rect.top, rect.right, rect.bottom,
+             TrS(t.color_count ? t.colors[0] : nullptr), TrS(t.depth), color ? color[0] : 0.f, color ? color[1] : 0.f,
+             color ? color[2] : 0.f, color ? color[3] : 0.f, depth);
   if (rect.right <= rect.left || rect.bottom <= rect.top)
     return;
   // banjo-nx (2026-10-21, internal resolution): colour and depth targets of different scales (the HUD's UI target with
@@ -27714,12 +27830,14 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
       ColorEdramWipedLocked(c, rect, found);
       for (HostSurface *wiped : found) {
         wiped->edram_wiped = true;
+        wiped->edram_wiped_guest = false;  // dmc4-nx
         wiped->edram_wiped_kind = int8_t(Edram32Kind(c));  // dmc4-nx
         wiped->blur_wiped_seq = g_surface_write_seq;  // blur-nx (2026-11-10, port 76; its key 218)
         wiped->edram_wiped_generation = wiped->generation;
         wiped->edram_wiped_writes = wiped->writes;
         std::memcpy(wiped->edram_wiped_color, color, sizeof(wiped->edram_wiped_color));
       }
+      NoteEdramClearLocked(c, rect, color, Edram32Kind(c), 0.0f, 0);  // dmc4-nx (dmc4_edram_wipe_late_targets)
     }
   }
   EdramStencilNoteClearLocked(t, flags);  // port 550 (renut_edram_stencil): the EDRAM writes' order
@@ -27785,6 +27903,9 @@ void ClearTargets(const Targets &t, u32 flags, const plume::RenderRect &rect, co
     }
     d->clear_generation = d->generation;
     d->clear_writes = d->writes;
+    d->depth_wiped = d->depth_wiped && !is_whole;
+    if (zc && sc)
+      NoteEdramClearLocked(d, rect, nullptr, -1, depth, stencil);  // dmc4-nx (dmc4_edram_wipe_late_targets)
   }
   const bool aliases_32bpp = AsuraClearAliases32bppOn();  // asura-nx
   for (const auto &[alias, src_c] : aliases) {
@@ -28383,6 +28504,7 @@ void Dmc4NoteNotTaken(const GuestDevice &device, const Targets &t, const ShaderR
 
 // Draws the resolve left out into the destination's own targets, from where its content is.
 bool MaterialiseLocked(HostTexture &d, bool words, int line = __builtin_LINE()) {
+  DMC4_TRACE("DRAWN OUT line {} {} (left at g{} w{})", line, TrT(&d), d.handed_generation, d.handed_writes);
   NoteMaterialiseLine(d, line);  // dmc4-nx
   ++g_texture_epoch;
   BumpTextureBindings(d);  // banjo-nx (2026-10-27)
@@ -28646,6 +28768,7 @@ bool HandOverResolveLocked(HostSurface *s, HostTexture *d, const ClearRect &src,
     }
     return false;
   }
+  DMC4_TRACE("  left in the image: {} <- {}", TrT(d), TrS(s));
   UnhandLocked(*d);  // what it held is overwritten
   d->held_current = false;
   d->handed_from = s;
@@ -28684,6 +28807,7 @@ bool TakeImageLocked(HostTexture &d, HostSurface &s) {
       return false;
     d.held = std::move(image);
   }
+  DMC4_TRACE("TAKE {} from {}", TrT(&d), TrS(&s));
   UnhandLocked(d);
   if (AsuraShadowDirtyRectOn())
     d.depth_resolved_clean = false;  // asura-nx
@@ -30076,12 +30200,14 @@ void SyncColorView32bppLocked(HostSurface *surface) {
   }
   if (!ps) {
     static uint32_t logged = 0;
+    DMC4_TRACE("SYNC NOT CARRIED {} <- {}", TrS(surface), TrS(latest));
     if (LogLimited(logged, 8))
       RGPU_WARN("Resolve through a view of format {:02X} of EDRAM last drawn "
                 "as {:02X}: its pixels are not carried over",
                 surface->format_word & 0x3F, latest->format_word & 0x3F);
     return;
   }
+  DMC4_TRACE("SYNC {} <- {}", TrS(surface), TrS(latest));
   // renut-ultimate: a resolve handed over in this target's image is drawn out
   // first; the encode writes the image.
   if (surface->handed)
@@ -30175,8 +30301,10 @@ void ApplyEdramWipeBeforeDrawLocked(HostSurface *surface) {
     return;
   const bool still = surface->edram_wiped_generation == surface->generation &&
                      surface->edram_wiped_writes == surface->writes &&
-                     !OverlapWrittenSinceLocked(surface, surface->blur_wiped_seq);
-  surface->edram_wiped = false;
+                     !(surface->edram_wiped_guest ? EdramWrittenSinceLocked(surface, surface->blur_wiped_seq)
+                                                  : OverlapWrittenSinceLocked(surface, surface->blur_wiped_seq));
+  surface->edram_wiped = surface->edram_wiped_guest = false;
+  DMC4_TRACE("WIPE before draw {} still {} alpha {}", TrS(surface), still, surface->edram_wiped_color[3]);
   if (!still)
     return;
   float color[4];
@@ -31354,6 +31482,8 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
   // vivapinata-nx (2026-11-04, the white fog at the cuts): this target's EDRAM was wiped by a clear through another layout and
   // nothing has written here since (ClearTargets): the resolve reads that clear. Viva Pinata blanks its 1280x720 mask this way at a
   // fade (the scene's tile clears, then a resolve of the mask's target into the mask's texture).
+  if (surface && surface->depth_wiped) [[unlikely]]
+    ApplyDepthWipeLocked(surface);  // dmc4-nx (dmc4_edram_wipe_late_targets)
   if (surface && surface->edram_wiped) {
     bool still = surface->edram_wiped_generation == surface->generation && surface->edram_wiped_writes == surface->writes;
     surface->edram_wiped = false;
@@ -31366,6 +31496,7 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
         RGPU_INFO("[renut] resolve of {}x{}: its EDRAM wipe was drawn over through another view since; not applied "
                   "(blur_renut_wipe_overwritten)", surface->width, surface->height);
     }
+    DMC4_TRACE("WIPE before resolve {} still {}", TrS(surface), still);
     if (still) {
       Targets wiped;
       wiped.colors[wiped.color_count++] = surface;
@@ -31379,6 +31510,12 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
         RGPU_INFO("[renut] resolve of {}x{} after a clear through another layout over its EDRAM: it reads that clear",
                   surface->width, surface->height);
     }
+  }
+  {
+    const ClearRect tr = source_rect ? *source_rect : ClearRect{0, 0, -1, -1};
+    DMC4_TRACE("RESOLVE {} -> {} {} lv{} sl{} at {},{} rect {},{}-{},{} flags {:X}", TrS(surface), dest_texture_va,
+               TrT(dest_texture_va ? FindHostTextureLocked(dest_texture_va) : nullptr), dest_level, dest_slice, dest_x, dest_y,
+               tr.x1, tr.y1, tr.x2, tr.y2, flags);
   }
   if (banjo::renut_gpu::ResolveTraceOn() && surface) {
     const ClearRect r = source_rect ? *source_rect : ClearRect{0, 0, -1, -1};
@@ -31612,6 +31749,7 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
       }
       if (fits && banjo::renut_gpu::ResolveSkipOn() && dest->resolve_signature == sig) {
         // banjo-nx (2026-10-19, banjo_renut_resolve_skip): the same resolve of an unchanged source is in dest already.
+        DMC4_TRACE("  skipped: {} <- {}", TrT(dest), TrS(surface));
         banjo::renut_gpu::CountSkippedResolve(false);
         if (S4CaptureActive()) [[unlikely]]
           S4CaptureNote("path: skipped (the same resolve of an unchanged source is in the destination already)");

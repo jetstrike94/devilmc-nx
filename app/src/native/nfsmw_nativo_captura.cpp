@@ -17,6 +17,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include "renut_engine/gpu/render/dmc4_black_trace.h"  // dmc4-nx, diagnostic
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -191,6 +192,47 @@ void Bucle(Capturador capturar, int cada_s, int maximo) {
 
 }  // namespace
 
+#if DMC4_BLACK_TRACE
+// dmc4-nx (2026-12-19, diagnostic): captures without a pause; a frame whose middle is black between two that are not has the
+// renderer's last frames written to capturas/black_NN.txt, with its picture.
+std::thread g_hilo_negro;
+void Vigia(Capturador capturar) {
+  const std::filesystem::path carpeta = rex::filesystem::GetExecutableFolder() / "capturas";
+  double anterior = 0;
+  int vistos = 0;
+  uint64_t n = 0;
+  while (vistos < 12) {
+    {
+      std::unique_lock<std::mutex> cerrojo(g_mutex);
+      if (g_cv.wait_for(cerrojo, std::chrono::milliseconds(1), [] { return g_parar; })) return;
+    }
+    rex::ui::RawImage im;
+    if (!capturar(im) || !im.width || !im.height) continue;
+    uint64_t suma = 0, puntos = 0;
+    for (uint32_t y = im.height * 35 / 100; y < im.height * 75 / 100; y += 24) {
+      const uint8_t* fila = im.data.data() + size_t(y) * im.stride;
+      for (uint32_t x = im.width / 5; x < im.width * 4 / 5; x += 24, ++puntos)
+        suma += fila[x * 4] + fila[x * 4 + 1] + fila[x * 4 + 2];
+    }
+    const double media = puntos ? double(suma) / double(puntos * 3) : 0;
+    if (++n % 600 == 0) REXLOG_INFO("[black] {} frames looked at, mean now {:.1f}", n, media);
+    if (media < 2.0 && anterior > 12.0) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      char nombre[32];
+      std::snprintf(nombre, sizeof(nombre), "black_%02d", vistos++);
+      std::error_code ec;
+      std::filesystem::create_directories(carpeta, ec);
+      renut::gpu::dmc4_trace::Dump((carpeta / (std::string(nombre) + ".txt")).string());
+      const std::vector<uint8_t> png = CodificarPng(im);
+      std::ofstream(carpeta / (std::string(nombre) + ".png"), std::ios::binary)
+          .write(reinterpret_cast<const char*>(png.data()), std::streamsize(png.size()));
+      REXLOG_INFO("[black] a black frame after one of mean {:.1f}: {}", anterior, nombre);
+    }
+    anterior = media;
+  }
+}
+#endif
+
 std::thread g_hilo_video;
 
 void Video(Capturador capturar, int desde_s, int fotogramas) {
@@ -332,6 +374,9 @@ void Arrancar(std::function<rex::ui::Presenter*()> obtener_presentador) {
 }
 
 void Arrancar(Capturador capturar) {
+#if DMC4_BLACK_TRACE
+  if (!g_hilo_negro.joinable()) g_hilo_negro = std::thread(Vigia, capturar);
+#endif
   if (REXCVAR_GET(banjo_record_s) > 0 && !g_hilo_grabacion.joinable()) {
     {
       std::lock_guard<std::mutex> cerrojo(g_mutex);
@@ -370,6 +415,9 @@ void Parar() {
   if (g_hilo.joinable()) {
     g_hilo.join();
   }
+#if DMC4_BLACK_TRACE
+  if (g_hilo_negro.joinable()) g_hilo_negro.join();
+#endif
   if (g_hilo_video.joinable()) {
     g_hilo_video.join();
   }

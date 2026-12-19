@@ -146,3 +146,10 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
   frames without the scene" of notes section 10 (an EDRAM view or a surface header read late). Two of the settings changed since then: banjo_renut_chain_reuse
   (since the fast-path build) and banjo_deko3d_scanout_handover (this build). Also open: the comparison's own switches (256, 257, 74, 258). Stencil was used
   only by the cutscene in the emulator runs, so the depth rebuild is an unlikely cause. Next: this run's log, against those times; then one switch at a time.
+- **The flicker fixed** (`dmc4_edram_wipe_late_targets`, on; notes section 21): the scene's depth target, built again after 250 ms unused, missed the clear
+  the game had just made through another view of that memory, and the scene failed the depth test for one frame. None of the leads above was it. Emulator
+  runs black1 to black3, by hand: 7 and 9 lost frames before, 0 in about 4,000 pictures after. NOT run on the console yet. Console run 8's comparison
+  read too: tiled caching off, lazy depth decompression off, the other two on (as the build has them).
+- to_sd has the build with the flicker fix and the memory fix (74241440 bytes, sha256 13b549d5fda804e1...) and shader cache 8: 5,597 variants, every pipeline
+  of console runs 7 and 8 covered (cache 6 lacked 231). The console did not answer (asleep or off): the card has NOT got them. Before copying the cache,
+  merge it with the card's own. out/card_normal.toml is the card's dmc4.toml without the comparison's lines.

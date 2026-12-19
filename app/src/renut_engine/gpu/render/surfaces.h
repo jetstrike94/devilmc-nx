@@ -194,6 +194,14 @@ struct HostSurface {
   uint64_t edram_wiped_generation = 0, edram_wiped_writes = 0;
   float edram_wiped_color[4] = {};
   int8_t edram_wiped_kind = -1;  // dmc4-nx: the clearing target's Edram32Kind (dmc4_edram_wipe_before_draw)
+  // dmc4-nx (2026-12-19, dmc4_edram_wipe_late_targets): a depth target whose EDRAM a clear of depth and stencil through
+  // another view filled (NoteEdramClearLocked): the values, this target's writes then and the clear's write sequence.
+  // edram_wiped_guest: 'edram_wiped' is of such a clear: written over since, by the game's own surface sizes.
+  bool edram_wiped_guest = false;
+  bool depth_wiped = false;
+  uint64_t depth_wiped_writes = 0, depth_wiped_seq = 0;
+  float depth_wiped_depth = 0.0f;
+  uint32_t depth_wiped_stencil = 0;
   // blur-nx (2026-11-10, port 76; its key 218: blur_renut_wipe_overwritten): g_surface_write_seq at the wipe.
   uint64_t blur_wiped_seq = 0;
   // blur-nx (2026-11-11, port 76; its key 220: blur_renut_edram_inherit): g_blur_color_write_last when this target last
@@ -300,6 +308,14 @@ HostSurface *SampleGridAliasLocked(const HostSurface *surface);
 // blur-nx (2026-11-10, port 76; its key 218: blur_renut_wipe_overwritten): whether another colour target whose EDRAM
 // tiles meet this one's was written (drawn or cleared) after write sequence 'seq'.
 bool OverlapWrittenSinceLocked(const HostSurface *surface, uint64_t seq);
+// dmc4-nx (2026-12-19, dmc4_edram_wipe_late_targets): the black frames of docs/dmc4-notes.md section 21. A clear of 'rect'
+// (guest pixels) of 'surface', just made: color and kind (Edram32Kind) for a colour target, else depth and stencil (both
+// cleared). It is kept, so that a target built later over EDRAM it filled takes it (GetHostSurfaceSlow), and the depth
+// targets there now are marked (depth_wiped; ApplyDepthWipeBeforeDrawLocked, render/draw.cpp).
+void NoteEdramClearLocked(const HostSurface *surface, const plume::RenderRect &rect, const float *color, int kind,
+                          float depth, uint32_t stencil);
+// Whether any other target, colour or depth, whose EDRAM tiles meet this one's was written after write sequence 'seq'.
+bool EdramWrittenSinceLocked(const HostSurface *surface, uint64_t seq);
 // banjo-nx (2026-10-20, from sa2-nx, banjo_renut_chain_reuse): banjo-nx's surface epoch (bumped by every target built, retired,
 // unused or rebound, the resolution scale latched and the tiling extent set).
 extern uint64_t g_surface_epoch;
