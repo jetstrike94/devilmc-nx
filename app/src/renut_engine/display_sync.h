@@ -68,6 +68,12 @@ bool FramePacingOn();
 void WaitForFrameStart();
 
 bool TakeHold();
+
+// dmc4-nx (2026-12-19, LSFG's 60 x2): the display's refresh rate as its vsync events give it (display_rate.h), about
+// half a second after Start(); 0 while it is not known (no thread, or the display asleep). RefreshPeriodNs: a refresh in
+// nanoseconds on a display well above 60 Hz; else 16.67 ms, the constant that stood here before.
+double DisplayHz();
+uint64_t RefreshPeriodNs();
 // The late input's extra margin (render_thread.cpp), in microseconds: 1 ms more at each image late at its refresh,
 // 0.25 ms less after 180 in time (with pacman_renut_queue_drain), so late input cannot push the frames back into the
 // late queue.

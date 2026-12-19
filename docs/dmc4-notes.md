@@ -711,3 +711,20 @@ The user: "I wanted to check if we can implement usable lsfg with option to scal
   16.5. LSFG 4.01 ms handheld at 540 lines (Katamari, port 903), 2.4 to 4 docked. 106 of the 110 windows stay under 16 ms. An estimate: memory does not speed up
   with the GPU, and no docked run of this game has been measured. 1080 lines for the 3D would not fit.
 - The shader files come from the player's own Lossless.dll (installer, lib/lsfg.js), on the card under /config/lsfg: outside the folder we may touch, so the player puts them there.
+
+### 26b. Built: "60 x2 (120 Hz)" (2026-12-19; the user: "just bake in the functionality so that it can be tested later", their screen cannot take 120 Hz)
+
+- `renut_lsfg_mode` 4, a choice in the menu's "Frame generation (LSFG)" row (help text in 12 languages, not proof-read). The game is held at 60; docked only, and
+  only while the display's measured refresh is 115 Hz or more (off again under 105); else the game runs as with LSFG off. The log says which: `[lsfg] 60 x2 is on / off: ...`.
+- The rate is measured from the vsync event (app/src/renut_engine/display_rate.h, tools/tests/display_rate_test.cpp: all ok). display_sync.cpp's 8 ms guard would have
+  dropped refreshes of a 120 Hz display: 3 ms there now, and only there; at 60 Hz it runs as before.
+- For tests: `renut_lsfg_display_hz` (a rate in place of the measured one), `renut_lsfg_pace_test` (no generator; each real frame shown twice).
+- **Emulator, its screen set to 120 Hz, with the pace test** (no shader files, so NO frame was generated): 60.0 real, 120.0 shown, 8.3 ms before a generated and 8.4 before a
+  real image, none over 25 ms in steady running; the opening's 3D scene 30 to 35 real in the emulator, 58 to 68 shown. Screen at 60 Hz: off, 60.0 fps. 30 x2 at 60 Hz: 30.0 real, 60.0
+  shown. The menu's row was not looked at: the test's pad does not reach the menu's button combination.
+- Not tried: the console at 120 Hz, the generator in this game (picture, GPU time), any docked console run.
+- **The shader files.** The user's Lossless.dll (Steam's normal branch, 3.3.0.0, 91BF76C2...) has 234 DXBC shaders and no SPIR-V: the installer's preparer refuses it
+  (`shader_set_unknown`). It wants SPIR-V resources in two equal blocks of 26 or more. Steam has a branch "lsfg-vk" for Lossless Scaling with Vulkan shaders, in a file lsfg-vk.dll;
+  whether the preparer can read that one is not known. out/make_lsfg_cache.cjs runs the preparer from node.
+- Any LSFG mode without its shader files crashes THIS EMULATOR (not new): the base throws a C++ exception there, and Ryujinx does not know the unwinder's MRS GCSPR_EL0.
+- The online changelog is the same as base-new's (976); all its LSFG ports (731-733, 750, 902, 903, 905) are in this build.

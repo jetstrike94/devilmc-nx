@@ -97,7 +97,8 @@ int BlurFrameCapNow() {
 }
 
 // Port 742 (blacklight_reswitch; renut_lsfg_low_latency): the rate LSFG holds the game to (30, 25 or 20; 0: none), from
-// lsfg_present.cpp at each frame it shows. A port with a limiter of its own takes this and the line that reads it.
+// lsfg_present.cpp at each frame it shows (dmc4-nx: 60 too, its 60 x2 on a 120 Hz display).
+// A port with a limiter of its own takes this and the line that reads it.
 std::atomic<int> g_renut_lsfg_hold_fps{0};
 
 void renutFrameLimit() {
@@ -121,7 +122,6 @@ void renutFrameLimit() {
   // sa2-nx (2026-10-28, sa2_renut_queue_drain): this release a refresh later, once, when the display thread asks.
   static const bool drain = banjo::display_sync::QueueDrainOn();
   const bool hold = drain && banjo::display_sync::TakeHold();
-  constexpr uint64_t kRefreshNs = 16'666'667ull;
   banjo::display_sync::Start();
   static clock::time_point next = clock::now();
   static uint64_t previous_release = 0;
@@ -146,7 +146,7 @@ void renutFrameLimit() {
       uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count()), previous_release,
       uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(frame).count()), &anchored);
   if (release && hold)
-    release += kRefreshNs;
+    release += banjo::display_sync::RefreshPeriodNs();  // dmc4-nx: 16.67 ms, or a faster display's
   if (release) {
     previous_release = release;
     next = clock::time_point(std::chrono::duration_cast<clock::duration>(std::chrono::nanoseconds(release)));

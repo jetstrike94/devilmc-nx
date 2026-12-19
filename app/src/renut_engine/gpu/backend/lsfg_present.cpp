@@ -12,6 +12,7 @@
 #include "renut_engine/gpu/backend/lsfg_present.h"
 #include "renut_engine/gpu/backend/lsfg_order.h"  // LSFG GPU round (2026-12-17): the chain's dispatches in waves
 #include "renut_engine/gpu/banjo_renut_tuning.h"
+#include "renut_engine/display_sync.h"  // dmc4-nx: the display's refresh rate, for 60 x2
 
 #include <plume_deko3d.h>
 #include <deko3d.h>
@@ -57,9 +58,23 @@
 // refreshes (the present thread spaces them evenly in time; the display rounds each to a refresh).
 REXCVAR_DEFINE_INT32(renut_lsfg_mode, 0, "Renut",
                      "Frame generation (LSFG), one generated frame per real one: 1 the real frames held at 30 (60 "
-                     "shown), 2 at 25 (50 shown), 3 at 20 (40 shown); 0 off (the default since r111). Renut's menu "
-                     "changes it at once")
-    .range(0, 3);
+                     "shown), 2 at 25 (50 shown), 3 at 20 (40 shown); 4 at 60 (120 shown): docked only, and only while "
+                     "the TV output runs at 120 Hz, else as 0; 0 off (the default since r111). Renut's menu changes it at "
+                     "once")
+    .range(0, 4);
+// dmc4-nx (2026-12-19, the user: "implement usable lsfg with option to scale 60 to 120 for docked mode", "bake in the
+// functionality so that it can be tested later"): mode 4. The console's output is 60 Hz unless the player raises it
+// (FPSLocker with SaltyNX; sys-dock on an OLED), and no call tells an application: the rate is measured from the
+// display's vsync events (display_sync.cpp).
+REXCVAR_DEFINE_DOUBLE(renut_lsfg_display_hz, 0.0, "Renut",
+                      "LSFG's 60 x2: take the TV's refresh rate for this many Hz instead of measuring it (120: run it "
+                      "whatever the measurement says; on a 60 Hz output half the images are then never seen). 0: measured")
+    .range(0.0, 240.0);
+REXCVAR_DEFINE_BOOL(renut_lsfg_pace_test, false, "Renut",
+                    "LSFG check: make no generator and show each real frame twice, the first time in a generated one's place: the "
+                    "holding and the pacing of the chosen mode (the [lsfg pace] lines) can be tried without the shaders. "
+                    "No frame is generated")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 REXCVAR_DEFINE_BOOL(renut_lsfg_performance, true, "Renut",
                     "LSFG's light (performance) network, as colosia-nx runs it");
 REXCVAR_DEFINE_INT32(renut_lsfg_flow, 4, "Renut",
@@ -1150,6 +1165,33 @@ void EnsurePresentThread(DkDevice dev) {
 
 }  // namespace
 
+// Mode 4: whether the output is the one it needs, docked at 120 Hz (the render thread, at every present). On from 115 Hz,
+// off again under 105: a measurement near the limit does not switch it to and fro (each switch drains the present thread).
+static bool FastOutput() {
+  banjo::display_sync::Start();  // the thread that measures (it also starts with a frame cap); once
+  static bool on = false;
+  static int told = -1;  // what the log last said: 0 off, 1 on
+  static uint32_t unknown = 0;
+  const bool docked = banjo::renut_gpu::ConsoleModeDocked();
+  const double forced = REXCVAR_GET(renut_lsfg_display_hz);
+  const double hz = forced > 0.0 ? forced : banjo::display_sync::DisplayHz();
+  on = docked && hz >= (on ? 105.0 : 115.0);
+  if (hz <= 0.0) {
+    if (++unknown == 600)
+      REXLOG_WARN("[lsfg] 60 x2 is off: the display's refresh rate could not be measured (it needs banjo_display_sync)");
+    return on;
+  }
+  if (told != int(on)) {
+    told = int(on);
+    if (on)
+      REXLOG_INFO("[lsfg] 60 x2 is on: docked, the display at {:.1f} Hz{}", hz, forced > 0.0 ? " (renut_lsfg_display_hz)" : "");
+    else
+      REXLOG_INFO("[lsfg] 60 x2 is off: it needs the TV at 120 Hz ({}, the display at {:.1f} Hz)",
+                  docked ? "docked" : "handheld", hz);
+  }
+  return on;
+}
+
 uint32_t Planned(bool, uint32_t swap_images) {
   const int mode = REXCVAR_GET(renut_lsfg_mode);
   static bool logged = false;
@@ -1176,6 +1218,10 @@ uint32_t Planned(bool, uint32_t swap_images) {
     if (!said)
       REXLOG_WARN("[lsfg] off: it needs ssasr_present_uncompressed = true (swap images without hardware compression)");
     said = true;
+    g_renut_lsfg_hold_fps.store(0, std::memory_order_relaxed);
+    return 0;
+  }
+  if (mode == 4 && !FastOutput()) {  // dmc4-nx: 60 x2 on any other output: the game as with LSFG off
     g_renut_lsfg_hold_fps.store(0, std::memory_order_relaxed);
     return 0;
   }
@@ -1361,7 +1407,8 @@ void SubmitFrame(plume::Deko3DSwapChain *swap, const DkImage &real, const FrameI
     st.gen.reset();
     st.real_from[0] = st.real_from[1] = -1;
   }
-  if (!st.gen && st.failed_key != key) {
+  static const bool pace_test = REXCVAR_GET(renut_lsfg_pace_test);  // dmc4-nx: no generator is made
+  if (!st.gen && st.failed_key != key && !pace_test) {
     try {
       st.gen = std::make_unique<FrameGen>(dev, gw, gh, flow, perf, gens_wanted);
       st.gen->SetOutputs(&st.disp_gen[0][0]->image, &st.disp_gen[1][0]->image, dgw, dgh, gen_format);
@@ -1616,18 +1663,21 @@ void SubmitFrame(plume::Deko3DSwapChain *swap, const DkImage &real, const FrameI
   }
 
   // The job: colosia's intervals on a 60 Hz display.
-  constexpr double kRefreshNs = 1e9 / 60.0;
+  // dmc4-nx: 60 x2 runs on a 120 Hz display, where an image of 8.3 ms is a whole refresh.
+  const double kRefreshNs = REXCVAR_GET(renut_lsfg_mode) == 4 ? 1e9 / 120.0 : 1e9 / 60.0;
   Job job;
   job.k = k;
-  job.gens = ready ? std::min(st.gen->GeneratedCount(), kMaxGens) : 0u;
+  const bool twice = pace_test && !st.gen;  // dmc4-nx: the real frame in the generated one's place
+  job.gens = ready ? std::min(st.gen->GeneratedCount(), kMaxGens) : twice ? 1u : 0u;
   job.interval_real = 1;
   // r111: modes 2 / 3 hold the real frames at 25 / 20 (40 / 50 ms a pair); mode 1 as before (the refreshes hold 30).
   const int mode_now = REXCVAR_GET(renut_lsfg_mode);
   const double hold_ns = mode_now == 2 ? 1e9 / 25.0 : mode_now == 3 ? 1e9 / 20.0 : 0.0;
   static const bool low_latency = REXCVAR_GET(renut_lsfg_low_latency);  // port 742
   const bool held = hold_ns > 0 && st.gen != nullptr;
-  const int hold_fps = mode_now == 1 ? 30 : mode_now == 2 ? 25 : mode_now == 3 ? 20 : 0;  // port 750: 30 x2 too
-  g_renut_lsfg_hold_fps.store(low_latency && st.gen ? hold_fps : 0, std::memory_order_relaxed);
+  const int hold_fps = mode_now == 1 ? 30 : mode_now == 2 ? 25 : mode_now == 3 ? 20
+                       : mode_now == 4 ? 60 : 0;  // port 750: 30 x2 too; dmc4-nx: 60 x2
+  g_renut_lsfg_hold_fps.store(low_latency && (st.gen || twice) ? hold_fps : 0, std::memory_order_relaxed);
   job.hold = held && !low_latency;
   job.step_ns = std::max(st.real_ema_ns, hold_ns) / double(job.gens + 1);
   // LSFG GPU round: what the present thread shows the real frame from, and which of its copies convert.
@@ -1637,6 +1687,12 @@ void SubmitFrame(plume::Deko3DSwapChain *swap, const DkImage &real, const FrameI
   job.gen = full_size ? &st.disp_full[k]->image : &st.disp_gen[k][0]->image;
   job.gen_w = full_size ? ow : dgw;
   job.gen_h = full_size ? oh : dgh;
+  if (twice) {
+    job.gen = job.real;
+    job.gen_blit = real_blit;
+    job.gen_w = ow;
+    job.gen_h = oh;
+  }
   job.bin = ProfBin(ab);
   if (from_history)
     st.real_from[k] = drawn ? images.drawn : int(input);

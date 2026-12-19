@@ -191,3 +191,4 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **FSR is the base's again (the user's word, 1833a82e); the base update with MAKO was started and put off (the user's word; notes 25).** The merge waits on the
   branch base-update-976, not built. The renderer is the one on the card (a4f87729's code). to_sd has the card's NRO 5bf3e072 again.
 - **LSFG 60 to 120 on the TV looked into (notes 26), nothing built.** It should fit with the 3D at 720 lines or less; first to be tried: does 120 Hz hold while the port runs.
+- **LSFG "60 x2 (120 Hz)" is in (notes 26b), in to_sd, NOT on the card.** The pacing is tried in the emulator only; the shader files cannot be made from the user's DLL yet (wrong Steam branch).

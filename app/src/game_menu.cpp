@@ -618,7 +618,9 @@ std::vector<Setting> MakeSettings(const std::string& file) {
   // default) and its network, both at once; a build without them keeps no rows.
   if (rex::cvar::GetFlagInfo("renut_lsfg_mode") && rex::cvar::GetFlagInfo("renut_lsfg_performance")) {
     add(T_LSFG, "renut_lsfg_mode", false,
-        {C("30 x2", "1", "1"), C("25 x2", "2", "2"), C("20 x2", "3", "3"), C(Tr(C_OFF), "0", "0")}, 3, Tr(H_LSFG));
+        {C("60 x2 (120 Hz)", "4", "4"), C("30 x2", "1", "1"), C("25 x2", "2", "2"), C("20 x2", "3", "3"),
+         C(Tr(C_OFF), "0", "0")},  // dmc4-nx (2026-12-19): 60 x2 for a docked console at 120 Hz
+        4, Tr(H_LSFG));
     add(T_LSFGQ, "renut_lsfg_performance", false,
         {C(Tr(C_LSFG_PERF), "true", "true"), C(Tr(C_LSFG_QUAL), "false", "false")}, 0, Tr(H_LSFGQ));
     // The user (2026-12-17): the flow scale, and the generated frame's size for each console mode on its own

@@ -3,6 +3,7 @@
 // limiter rather than by its vertical blank, whose frames take more than one refresh from release to image.
 #include "renut_engine/frame_cap_grid.h"  // port 741
 #include "renut_engine/display_sync.h"
+#include "renut_engine/display_rate.h"  // dmc4-nx: the display's rate, measured
 
 #include <algorithm>
 #include <atomic>
@@ -162,6 +163,10 @@ std::atomic<bool> g_running{false};
 std::atomic<uint64_t> g_last_vsync{0};  // the latest refresh (steady_clock ns)
 std::atomic<uint64_t> g_period{0};      // the refresh period (ns), averaged
 std::atomic<uint64_t> g_phase{0};       // the release after the refresh (ns)
+// dmc4-nx (2026-12-19): the measured rate (Hz), and whether the display runs well above 60 Hz. At 60 Hz the second is
+// false and everything below runs as it did.
+std::atomic<double> g_display_hz{0.0};
+std::atomic<bool> g_fast_display{false};
 
 // The limiter's releases, by the Swap of the frame each released.
 struct Release {
@@ -437,19 +442,36 @@ void Run() {
   g_running.store(true, std::memory_order_release);
   uint64_t last = 0;
   double period = 1e9 / 60.0;
+  RateMeter rate;
+  bool fast = false;
   for (;;) {
     // 100 ms: should the display stop refreshing (sleep mode), the grid goes stale and the limiter uses its timer.
     if (R_FAILED(eventWait(&vsync, 100'000'000ull)))
       continue;
     eventClear(&vsync);
     const uint64_t now = NowNs();
+    // dmc4-nx: the rate. Above 60 Hz the guard below (8 ms) would take every other refresh of a 120 Hz display (8.3 ms,
+    // less the wake-up's jitter) for an event that did not clear, and the period would start from the wrong end.
+    if (rate.Event(now)) {
+      const double hz = rate.Hz();
+      g_display_hz.store(hz, std::memory_order_relaxed);
+      const bool now_fast = hz >= (fast ? 75.0 : 90.0);
+      if (hz > 0.0 && now_fast != fast) {
+        fast = now_fast;
+        period = 1e9 / (fast ? hz : 60.0);
+        g_fast_display.store(fast, std::memory_order_relaxed);
+        REXLOG_INFO("[display] the display refreshes at {:.1f} Hz", hz);
+      } else if (fast && hz > 0.0) {
+        period = 1e9 / hz;
+      }
+    }
     if (last) {
       const uint64_t gap = now - last;
-      if (gap < 8'000'000ull)
+      if (gap < (fast ? 3'000'000ull : 8'000'000ull))
         continue;  // a guard: an event that did not clear
       // One refresh apart (not two after a missed wake): the period, averaged over about a second.
       const double refreshes = std::max(1.0, std::round(double(gap) / period));
-      if (refreshes <= 4.0)
+      if (refreshes <= 4.0 && !fast)
         period += (double(gap) / refreshes - period) / 64.0;
     }
     last = now;
@@ -520,6 +542,13 @@ void WaitForFrameStart() {
   // budget, port 52) leaves it out. It had counted it, so a paced game's CPU side was its whole frame.
   renut::frame_stats::OnGameThreadWait(
       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waiting).count(), 2);
+}
+
+double DisplayHz() { return g_display_hz.load(std::memory_order_relaxed); }
+
+uint64_t RefreshPeriodNs() {
+  const uint64_t period = g_period.load(std::memory_order_relaxed);
+  return g_fast_display.load(std::memory_order_relaxed) && period ? period : 16'666'667ull;
 }
 
 bool QueueDrainOn() {
