@@ -35,11 +35,10 @@ void main()
     vec3 e = ee.rgb;
     float mnG = min(min(b.g, d.g), min(f.g, h.g));
     float mxG = max(max(b.g, d.g), max(f.g, h.g));
-    // dmc4-nx (2026-12-19): if / else, not a return: uam makes a return in main PRET + RET, which the hardware takes but
-    // Ryujinx does not ("Invalid return on main function": it ran on over the output registers, wrong colours).
     if (max(mxG, e.g) - min(mnG, e.g) < g_Push.param1) {
         out_var_SV_Target0 = ee;
-    } else {
+        return;
+    }
     vec3 mn4 = vec3(min(min(b.r, d.r), min(f.r, h.r)), mnG, min(min(b.b, d.b), min(f.b, h.b)));
     vec3 mx4 = vec3(max(max(b.r, d.r), max(f.r, h.r)), mxG, max(max(b.b, d.b), max(f.b, h.b)));
     // AMD's limiters (high precision reciprocals), lobe and resolve (the medium precision reciprocal).
@@ -51,5 +50,4 @@ void main()
     float rcpL = uintBitsToFloat(0x7ef19fffu - floatBitsToUint(l4));  // AMD's APrxMedRcpF1
     rcpL = rcpL * (-rcpL * l4 + 2.0);
     out_var_SV_Target0 = vec4((lobe * (b + d + h + f) + e) * rcpL, ee.a);
-    }
 }

@@ -479,11 +479,6 @@ REXCVAR_DEFINE_BOOL(banjo_renut_host_mips, true, "Banjo/Enhancements",
                     "the guest's 1x texture would (Renut's, made for 1440p and 4K). Off (2026-10-21, NOT exact above "
                     "1x): level 0 only, as at 1x and in handheld mode; the console log of 36z had it at 4 ms a docked "
                     "frame (\"resolve host mip levels\")");
-REXCVAR_DEFINE_INT32(dmc4_fsr_base_percent, 75, "DMC4",
-                     "With banjo_renut_upscale_filter FSR (2 or 5) and the display's own size as the 3D's: the 3D is drawn "
-                     "at this many percent of its lines and FSR makes the full size from it (75: 540 lines for 720, 792 for "
-                     "1080, 67: 468 for 720). 100: at the size chosen, so FSR only acts on a smaller one. From the next frame")
-    .range(50, 100);
 REXCVAR_DEFINE_INT32(banjo_renut_upscale_filter, 0, "Banjo/Enhancements",
                      "The scaling of the 3D image from banjo_renut_render_height_* to the display's resolution "
                      "(2026-10-21): 0 = bilinear (one sample a pixel: the cheapest; the user's choice, every config), "
@@ -2788,18 +2783,8 @@ void CountDrawnResolve() {
 void CountSmaa() {
   Bump(g_smaa_runs, 1);
 }
-// dmc4-nx (2026-12-19, the user: "fixed handheld reso should be 1280 x 720, with FSR it should create a 720p by upscaling a
-// 540p base"): the resolution rows say the picture's size. With FSR and the display's own size chosen, the 3D is drawn at
-// dmc4_fsr_base_percent of it, on the sizes' grid of 36 lines (every 16:9 target whole). A smaller size chosen stays the base.
-static int32_t FsrBase(int32_t lines, int32_t display) {
-  const int32_t percent = REXCVAR_GET(dmc4_fsr_base_percent);
-  const int filter = UpscaleFilter();
-  if ((filter != 2 && filter != 5) || percent >= 100 || lines < display)
-    return lines;
-  return std::max(360, (display * percent / 100 + 17) / 36 * 36);
-}
-int32_t RenderHeightHandheld() { return FsrBase(REXCVAR_GET(banjo_renut_render_height_handheld), 720); }
-int32_t RenderHeightDocked() { return FsrBase(REXCVAR_GET(banjo_renut_render_height_docked), DisplayHeightDocked()); }
+int32_t RenderHeightHandheld() { return REXCVAR_GET(banjo_renut_render_height_handheld); }
+int32_t RenderHeightDocked() { return REXCVAR_GET(banjo_renut_render_height_docked); }
 int32_t DisplayHeightDocked() { return REXCVAR_GET(banjo_renut_display_height_docked); }
 int UpscaleFilter() {
   if (const int32_t b = g_bench_up.load(std::memory_order_relaxed); b >= 0) [[unlikely]]
