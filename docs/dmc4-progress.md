@@ -201,3 +201,4 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **The PGO + LTO build is on the card and played through Mission 2 (run 13, notes 30).** The render thread needs 32 % less a draw. The fps is not higher yet: the player's SMAA was on and
   the GPU holds the frame. Next: the same mission with SMAA off; then the installer's release with run 13's pipeline records.
 - **The edge-smoothing comparison on the console is dropped (notes 31):** the user is satisfied with the performance for now. Left: the installer's release with run 13's pipeline records, before anything is published.
+- **The installer's release has run 13's pipeline records (notes 32, dmc4-nx-installer bc530b1):** 8,391 variants, the package checked. Ready but not published: that needs the user's word.
