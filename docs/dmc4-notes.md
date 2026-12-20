@@ -916,3 +916,9 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
   the shader tools of the port's base copy (py/, wasm/renut_hlsl, wasm/uam, the bnx7 tag in lib/variants.js): the base's own stop at this game's shaders.
 - serve.py lost its two fixes for browser tests too (connections kept open, a longer queue): a test/browser.html run may stop with "Failed to fetch"; the page itself does not use that server for the game's files.
 - Notes 34 holds again: the release's NRO has 29,400 of the game's functions, recompiled (CAPCOM's copyright). Publishing is the user's decision; nothing is published.
+
+## 39. Private backups on GitHub, and the installer on another PC (2026-12-20, the user)
+
+- Both repositories are on GitHub under jetstrike94, PRIVATE (master only): devilmc-nx and devilmc-nx-installer. The installer's has the NRO, so it is not to be made public, nor served with GitHub Pages (a Pages site is public).
+- start.bat and tools/start.ps1 in the installer (the user: use it on another PC without setting anything up): Windows PowerShell 5.1's HttpListener serves the page at localhost:8193 (or the next free port) and opens the browser.
+  No page file changed. Tested from a ZIP as GitHub makes it, in Edge 159 with the real .iso: 317 s, the zip downloaded, 2,115 entries right. Not tested on a second PC. The app's built-in browser cannot register sw.js on any server.
