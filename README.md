@@ -21,7 +21,7 @@ with a 39-bit address space.
 
 ## State
 
-Version 0.1.0, built with PGO and LTO. What is in it: [CHANGELOG.md](CHANGELOG.md).
+Version 1.0, built with PGO and LTO. What is in it: [CHANGELOG.md](CHANGELOG.md).
 
 - Played on a real Switch in handheld mode at 1280x720: the opening, the tutorial and Missions 1 and 2. **Later missions are not
   tested.**
