@@ -922,3 +922,15 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - Both repositories are on GitHub under jetstrike94, PRIVATE (master only): devilmc-nx and devilmc-nx-installer. The installer's has the NRO, so it is not to be made public, nor served with GitHub Pages (a Pages site is public).
 - start.bat and tools/start.ps1 in the installer (the user: use it on another PC without setting anything up): Windows PowerShell 5.1's HttpListener serves the page at localhost:8193 (or the next free port) and opens the browser.
   No page file changed. Tested from a ZIP as GitHub makes it, in Edge 159 with the real .iso: 317 s, the zip downloaded, 2,115 entries right. Not tested on a second PC. The app's built-in browser cannot register sw.js on any server.
+
+## 40. The repository cleaned up, and the check for copyrighted material (2026-12-20, the user)
+
+- **natives/ is not required:** none of its 148 files is opened by any build (.ninja_deps and build.ninja of the PC, the emulator's and the release's builds), and its own readme says so. It held other games' hand natives.
+- **Taken out, 272 files, 151,245 lines, all still in the base's repository or in this one's history:** natives/ and its tools; shaders/ (old shader tools) and its tools; 57 files of app/src that nothing built includes
+  (nfsmw-nx's and Nuts & Bolts' old hook layers, Katamari's stage diagnostic and movie hook, the desktop menus); app/config/shader_table.cpp (this game's shader hashes and masks, left from make_nro; no shader code);
+  app/icon/app.aps; CMakeLists-linux.cmake; tools/d3d and Katamari's own tools. No built file was changed. The credits stay.
+- **The build is the same:** build.ninja of a new release configure before and after: 17,804 lines, 0 different. All 877 sources outside the generated code go through the preprocessor. The tests give the same results
+  (18 of 117 stopped before the change too: most want an argument or a tool). No full LTO build: 3.6 GB of commit memory free (the rule is 8).
+- **Game material in the source:** no file in the repository's whole history is one of the game's files (files up to 30 MB compared byte for byte). Of the port's own files (not the vendored libraries) 11 share 24 bytes or more with
+  the executable: PNG headers, Xbox 360 API names, one C runtime message and one engine file name in these notes. No recompiled function. The NRO is another matter (notes 34) and is not in this repository.
+- The history still has the files taken out.

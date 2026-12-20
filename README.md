@@ -33,6 +33,9 @@ Version 0.1.0, built with PGO and LTO. What is in it: [CHANGELOG.md](CHANGELOG.m
 
 It was called dmc4-nx while it was made, so the notes, the code's comments and some file names say that.
 [docs/dmc4-notes.md](docs/dmc4-notes.md) has what was found and measured, and [docs/building.md](docs/building.md) the whole build.
+Files of the base that this game's build never opens are left out here: its `natives/` library (hand-written natives of other
+games' ports), `shaders/` (old shader tools) and code that only its other ports used. They are in
+[the base's repository](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base).
 The code was written with Claude (Anthropic), the author of this repository's commits.
 
 Devil May Cry is a trademark of CAPCOM CO., LTD. This project is not affiliated with or endorsed by Capcom.
@@ -74,7 +77,7 @@ Every fix, with its source port and commit, the evidence for it, how it was test
 | Shader translator and passes | each fetch's own filters and LOD bias, the cube op, tessellation, indexed literals, raw vertex fetch; the fetch spec, plain fetches, the shader rounds (GPU items with in-run A/B targets), early alpha kill, the vertex fetch types | vivapinata-nx, kameo-nx, sasrt-nx, banjo-nx, feedingfrenzy-nx, dishonored-nx |
 | Renderer speed | small captures, the stream cache, NEON delta masks, the texture memo, specialised pipelines, resolves skipped or copied, the render queue as a lock-free ring, dynamic resolution, SMAA | bangaio-nx, kameo-nx, sasrt-nx, vivapinata-nx, sa2-nx, dishonored-nx |
 | Generated code and machine copies | the post-codegen passes (flush-mode flow, single floats, vector forms, dcbz as DC ZVA, stack forwarding); machine copies of hot functions in place, with whole-program register liveness and a guard that compares them with the original; the [memory predictor](docs/memory-predictor.md), which fetches a game's data before it asks | banjo-nx, sa2-nx, sasrt-nx, blur-nx, katamari-nx |
-| Hand-written natives | [natives/](natives/README.md): every port's, 281 from 29 games, with a finder that lists the ones a new game's code has (reference code, not built) | every port, F3NX, nier-nx, blacklight_reswitch |
+| Hand-written natives | [natives/](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/tree/main/natives): every port's, 281 from 29 games, with a finder that lists the ones a new game's code has (reference code, not built) | every port, F3NX, nier-nx, blacklight_reswitch |
 | Memory, threads, audio, SDK | a memory governor, guest thread stacks pooled (8 MB each), the SDK in the Switch's LTO and PGO, event waits on an address, lock-free XMA kicks (off), the XMA frame cache, rumble, guest sign-in for players 2-4, the time asleep not reaching the game, multi-disc games, LZ4-packed game files | sasrt-nx, blur-nx, feedingfrenzy2-nx, mk9-nx, ds3-nx, LostOdysseyRecomp |
 
 </div>
@@ -147,7 +150,7 @@ Windows, LLVM clang and the VS Build Tools for the PC build; devkitA64, libnx an
 | `pgo/` | katamari-nx's PGO profile (counts of which code ran, no game code or data) |
 | `dist/` | The settings of the test builds |
 | `docs/` | The documentation (below; [docs/README.md](docs/README.md) is its index) |
-| `shaders/` | masseffect-nx's old shader tools, not used by Renut's build ([shaders/README.md](shaders/README.md)) |
+| `shaders/` | masseffect-nx's old shader tools, not used by Renut's build ([shaders/README.md](https://github.com/ChanseyIsTheBest/renut_nx_ultimate_base/blob/main/shaders/README.md)) |
 
 </div>
 

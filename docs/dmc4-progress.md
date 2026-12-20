@@ -209,3 +209,4 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **Cover art out, the public name in the package files (notes 37).** Open: where the player's NRO comes from, now that the user has taken make_nro out. Not published.
 - **The installer is the ultimate base's again (notes 38):** no player-made NRO, make_nro gone, the NRO in release/. Not published.
 - **Private backups on GitHub; start.bat runs the installer on any Windows PC (notes 39).**
+- **The repository cleaned up (notes 40):** natives/, shaders/ and the code no build opens are out (272 files); the build's own instructions are unchanged. No game material found in the source or its history.

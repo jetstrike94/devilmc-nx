@@ -55,6 +55,9 @@ exists at configure time. `tools/build_pc.bat` generates first when `generated/r
 
 ## 3. The shaders
 
+> devilmc-nx: `tools/katamari_files.py` and `tools/katamari_shader_files.py`, named on this page, read Beautiful Katamari's files
+> and are only in the base's repository. This game's shaders: [dmc4-notes.md](dmc4-notes.md).
+
 ```bash
 python tools/renut_shader_dump.py --image out/renut_image.bin --out out/renut_shader_dump
 python tools/katamari_files.py --image out/renut_image.bin --game <game folder> --shaders out/katamari_file_shaders --known out/renut_shader_dump
