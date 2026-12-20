@@ -8,7 +8,7 @@
 
 ## Install
 
-**1. Make the package** with the web installer, [devilmc-nx-installer](https://github.com/jetstrike94/devilmc-nx-installer). It
+**1. Make the package** with the web installer, [devilmc-nx-installer](https://jetstrike94.github.io/devilmc-nx-installer/). It
 runs in your browser and uploads nothing: give it your Xbox 360 disc of the game. It makes the shaders and packs the
 game. The package goes to `switch/devilmc-nx/` on the SD card (about 6.5 GB); start the game from a forwarder made in Sphaira,
 with a 39-bit address space.
