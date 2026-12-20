@@ -1,5 +1,5 @@
-dmc4-nx: Devil May Cry 4 (Xbox 360, title 434307DF) on the Nintendo Switch
-==========================================================================
+devilmc-nx: Devil May Cry 4 (Xbox 360, title 434307DF) on the Nintendo Switch
+=============================================================================
 
 A ReXGlue static recompilation, built from the renut-nx ultimate base: its SDK fork, its post-codegen CPU passes and
 Renut's Direct3D-level renderer on a native deko3d back end (no NVK, no PM4 ring, no EDRAM model). Your own game files
@@ -12,11 +12,11 @@ GPL-3.0 where the sources are.
 
 SD card layout
 --------------
-sdmc:/switch/dmc4-nx/dmc4-nx.nro              the program
-sdmc:/switch/dmc4-nx/dmc4.toml                settings, the only toml the NRO reads (see "The tomls")
-sdmc:/switch/dmc4-nx/deko3d_shaders.bin       the prebuilt shader cache, when the package has one. Without it the NRO
+sdmc:/switch/devilmc-nx/devilmc-nx.nro              the program
+sdmc:/switch/devilmc-nx/dmc4.toml                settings, the only toml the NRO reads (see "The tomls")
+sdmc:/switch/devilmc-nx/deko3d_shaders.bin       the prebuilt shader cache, when the package has one. Without it the NRO
                                               compiles shaders as they are needed: expect stutters in new places
-sdmc:/switch/dmc4-nx/game_root/               the disc's files: default.xex and nativeXenon/
+sdmc:/switch/devilmc-nx/game_root/               the disc's files: default.xex and nativeXenon/
                                               (extract your own copy; a disc image or package is not read)
 
 Start it with full memory: hold R while starting a game to open the homebrew menu, or use a forwarder. Started from the
@@ -40,9 +40,9 @@ Getting a console profile
 -------------------------
 1. Copy configs/renut_profile.toml over dmc4.toml.
 2. Start the game, go to a busy fight and stay in it for five minutes. Close the game from its own menu or the Home menu.
-3. Send sdmc:/switch/dmc4-nx/logs/rex/rex_profile.log and the newest log beside it.
+3. Send sdmc:/switch/devilmc-nx/logs/rex/rex_profile.log and the newest log beside it.
 4. Copy configs/renut_play.toml back over dmc4.toml.
-dmc4-nx.elf and source_<commit>.tgz in this package are the ones this NRO was built from: the profile's addresses map to
+devilmc-nx.elf and source_<commit>.tgz in this package are the ones this NRO was built from: the profile's addresses map to
 source lines with them, so keep both.
 
 Cores

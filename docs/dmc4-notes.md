@@ -849,8 +849,7 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
   header. make_release gets it with `--file <LICENSES.txt>`, so it is in the zip. THIRD_PARTY_NOTICES.md lost its Katamari lines too.
 - **This port's author is jetstrike94 (the user, 2026-12-19), not ChanseyIsTheBest** (the base's author): corrected in LICENSES.txt, THIRD_PARTY_NOTICES.md, app/CMakeLists.txt and the release's NRO
   (`tools/nro_label.py`: the asset section only, the code is the same; out/renut_release.nro). The commits before this one carry the base author's name.
-- **The icon is the user's picture** (the cover art, their second one, already square: tools/switch/icon/private_icon.jpg, not in git), in the homebrew menu and in a forwarder Sphaira makes of the NRO.
-  A forwarder made before keeps its old icon until it is made again.
+- The icon was the user's picture (the cover art) for a few hours; taken out on 2026-12-20 (notes 37).
 - It names https://github.com/jetstrike94/devilmc-nx as the source's address: **that repository must be public when the installer is** (GPL-3.0, LGPL-2.1).
 - Not done: a start on the Switch from this package; the NRO with the new asset section has not been started (the program in it is byte for byte the one on the card).
 
@@ -859,8 +858,7 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - The port's public name is **devilmc-nx** (repositories devilmc-nx and devilmc-nx-installer, the package's folder `switch/devilmc-nx`, the NRO devilmc-nx.nro). The folders on this PC, the code's comments, these notes and
   the user's own card (`switch/dmc4-nx`) keep dmc4-nx. The game finds its folder from argv[0]; only the emulator's fallback names `/switch/dmc4-nx` (app/CMakeLists.txt).
 - README.md: this port's part on top, the base's own text below it unchanged, with all credits.
-- No cover art in the source or on the page: plain text icons (the PC build's was still Beautiful Katamari's cover). The NRO of the release has the user's picture (from SteamDB; the art is CAPCOM's):
-  tools/switch/icon/private_icon.jpg, ignored by git, taken by a build when it is there.
+- No cover art in the source or on the page: plain text icons (the PC build's was still Beautiful Katamari's cover). The NRO too (notes 37).
 - Every commit of both repositories has Claude as its author and committer; the hashes in these notes are the new ones. This PC's user folder is out of the two build scripts, in the history too.
   The way back: out/backup_before_rename/*.bundle.
 - The renamed package from the page in the browser: 405 s, 2,115 entries right, everything under `switch/devilmc-nx`. Not started on a Switch from that folder yet.
@@ -900,3 +898,12 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - **The browser cannot make the NRO** (the user asked): 161 generated C++ files, 184 MB, 82 processor-minutes of GCC for the Switch and a whole-program link, after 23 minutes of Python passes. No such compiler is in the page.
 - **The clone's program started** (Ryujinx, run public_clean4): its own objects relinked by tools/relink_emu.py, as the console's form cannot start there (0xE401). By hand: movie, title, menus, loading, the first scene of a new game, all right. NOT
   tested: the clone's NRO on a Switch, and fights. `input_live_file` is only read when `input_script` is set too.
+
+## 37. No cover art anywhere, the old name out of the public package files (2026-12-20, the user)
+
+- **The cover art is out of the port for good:** tools/switch/icon/private_icon.jpg and the build's use of it are gone, and the NROs kept in out/ (renut_release.nro, own_nro/devilmc-nx.nro) have the plain text
+  icon. LICENSES.txt and THIRD_PARTY_NOTICES.md say so. No picture in either history is cover art (every .jpg, .ico and .png ever committed was listed).
+- **dist/switch/devilmc-nx** (was dmc4-nx), its README, PACKAGE_NOTES, tomls and tools/package_switch.ps1 use the public name. The code's comments, these notes and the user's own card keep dmc4-nx.
+- Checked again: every commit of both repositories has Claude as author and committer; no line of the base's README, ultimate-fixes.md or LICENSE is missing; the base's credits are all in THIRD_PARTY_NOTICES.md.
+- **The user's own edits of 2026-12-20, 09:47, not committed and not changed here:** make_nro.bat and tools/make_nro.ps1 deleted, the readmes' parts about making the NRO taken out (a copy: out/user_edits_backup).
+  Open: the installer page still asks the player for a devilmc-nx.nro, and nothing in the repository makes one in one run any more.

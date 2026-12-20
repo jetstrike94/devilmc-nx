@@ -230,7 +230,7 @@ switch_perf_count_calls = false
 input_achievements_zl_zr_right = true
 
 # dmc4-nx (shadow-nx's, 2026-12-13): the profiler window's L3 + R3 is off in what ships (a player pressing both sticks would open a
-# debug window); the test tomls (dist/switch/dmc4-nx: renut.toml, renut_ab.toml and configs/) turn it on.
+# debug window); the test tomls (dist/switch/devilmc-nx: renut.toml, renut_ab.toml and configs/) turn it on.
 profiler_overlay_combo = false
 
 # dmc4-nx (2026-12-18): decided from this game's own log (docs/dmc4-near-exact.md): neither ever had anything to act on.

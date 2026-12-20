@@ -1,4 +1,4 @@
-"""dmc4-nx (2026-12-17; shadow-nx's tools/make_shadow_tomls.py, credit it): the Switch package's tomls, made from the
+"""devilmc-nx (2026-12-17; shadow-nx's tools/make_shadow_tomls.py, credit it): the Switch package's tomls, made from the
 player's toml the NRO carries (app/dmc4_switch.toml).
 
 The NRO (KATAMARI_BUILTIN_CONFIG=ON) has its fixed settings compiled in (app/dmc4_switch_defaults.toml: no log, no
@@ -6,11 +6,11 @@ profiler, no diagnostics) and reads one toml next to it, dmc4.toml, which holds 
 overrides the built-in one. So each file here is the player's toml plus the keys of its purpose, put above the first
 [input_pN] table (TOML: a key after a table header belongs to the table).
 
-  dist/switch/dmc4-nx/renut.toml            the shipped options, with the log on (the 10 s Renut lines) for a test
-  dist/switch/dmc4-nx/renut_play.toml       exactly what ships: the options alone, diagnostics off (built-in)
-  dist/switch/dmc4-nx/renut_ab.toml         renut.toml + the in-run A/B, 30 s halves, target 1 the control
-  dist/switch/dmc4-nx/renut_gpu_ab.toml     renut.toml + the in-run A/B of the GPU cuts, 20 s halves
-  dist/switch/dmc4-nx/configs/renut_profile.toml    renut.toml + the console profile (rex_profile.log every 10 s)
+  dist/switch/devilmc-nx/renut.toml            the shipped options, with the log on (the 10 s Renut lines) for a test
+  dist/switch/devilmc-nx/renut_play.toml       exactly what ships: the options alone, diagnostics off (built-in)
+  dist/switch/devilmc-nx/renut_ab.toml         renut.toml + the in-run A/B, 30 s halves, target 1 the control
+  dist/switch/devilmc-nx/renut_gpu_ab.toml     renut.toml + the in-run A/B of the GPU cuts, 20 s halves
+  dist/switch/devilmc-nx/configs/renut_profile.toml    renut.toml + the console profile (rex_profile.log every 10 s)
   (no threading config yet: shadow-nx's two threading keys wait for this game's census)
 
 Run: python tools/make_dmc4_tomls.py   (then python -c "import tomllib" checks each; this script does it)
@@ -20,7 +20,7 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLAYER = ROOT / "app" / "dmc4_switch.toml"
-OUT = ROOT / "dist" / "switch" / "dmc4-nx"
+OUT = ROOT / "dist" / "switch" / "devilmc-nx"
 
 CREDITS = (
     "# Credits: Renut's renderer (its author permits reuse in these ports), the renut-nx ultimate base and the ports whose\n"
@@ -28,7 +28,7 @@ CREDITS = (
     "# ports. GPL-3.0 where the sources are.\n"
 )
 
-LOG = """# A test's log (dmc4-nx): logs/ next to the NRO, with Renut's report every 10 s (fps from its wall-clock lines).
+LOG = """# A test's log (devilmc-nx): logs/ next to the NRO, with Renut's report every 10 s (fps from its wall-clock lines).
 # Bring the logs folder back after a test. renut_play.toml is the same without it.
 log_level = "info"
 log_file_writer = true
@@ -61,7 +61,7 @@ banjo_renut_ab_s = 20
 
 PROFILE = """# A console profile (docs/optimising-functions.md, "Getting a console profile"): logs/rex/rex_profile.log, one report
 # every 10 s, every thread's CPU and every sampled pc. Play the slow scene, note the scene and the time, and keep the
-# ELF of this exact NRO (dmc4-nx.elf in the package). Sampling pauses busy threads, so read shares, not frame rates.
+# ELF of this exact NRO (devilmc-nx.elf in the package). Sampling pauses busy threads, so read shares, not frame rates.
 switch_profile_stacks = true
 """
 
@@ -86,15 +86,15 @@ def make(head_comment, extra, player):
 def main():
     player = PLAYER.read_text(encoding="utf-8")
     files = {
-        "renut.toml": make("# dmc4-nx: the shipped options with the test log on. Copy it next to the NRO as dmc4.toml.\n",
+        "renut.toml": make("# devilmc-nx: the shipped options with the test log on. Copy it next to the NRO as dmc4.toml.\n",
                            [LOG], player),
-        "renut_play.toml": make("# dmc4-nx: exactly what ships (diagnostics off). Copy it next to the NRO as dmc4.toml.\n",
+        "renut_play.toml": make("# devilmc-nx: exactly what ships (diagnostics off). Copy it next to the NRO as dmc4.toml.\n",
                                 [], player),
-        "renut_ab.toml": make("# dmc4-nx: renut.toml with the in-run A/B. Copy it next to the NRO as dmc4.toml.\n",
+        "renut_ab.toml": make("# devilmc-nx: renut.toml with the in-run A/B. Copy it next to the NRO as dmc4.toml.\n",
                               [LOG, AB], player),
-        "renut_gpu_ab.toml": make("# dmc4-nx: the log on, with the in-run A/B of the GPU cuts. Copy it next to the NRO as dmc4.toml.\n",
+        "renut_gpu_ab.toml": make("# devilmc-nx: the log on, with the in-run A/B of the GPU cuts. Copy it next to the NRO as dmc4.toml.\n",
                                   [LOG, GPU_AB], player),
-        "configs/renut_profile.toml": make("# dmc4-nx: renut.toml with the console profile. Copy it as dmc4.toml.\n",
+        "configs/renut_profile.toml": make("# devilmc-nx: renut.toml with the console profile. Copy it as dmc4.toml.\n",
                                            [LOG, PROFILE], player),
     }
     for name, body in files.items():

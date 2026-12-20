@@ -1,10 +1,10 @@
-dmc4-nx: what to test
+devilmc-nx: what to test
 =====================
 
 This build has not run on a console. It is an everyday build: no PGO, no LTO. In the emulator the same program (with one
 file built differently, for the emulator's sake) ran 13 minutes from the start through the tutorial fight, without a crash.
 
-1. Copy COPY_TO_SD_switch_dmc4-nx to sdmc:/switch/dmc4-nx and your game files into its game_root (README.txt).
+1. Copy COPY_TO_SD_switch_devilmc-nx to sdmc:/switch/devilmc-nx and your game files into its game_root (README.txt).
 2. Start it with full memory (hold R while starting a game, or a forwarder). The first start can take longer.
 3. Go through, and note anything wrong with where it was:
    - the attract trailer, the title and the menu (the bright sky behind the title is the game's own);
@@ -12,7 +12,7 @@ file built differently, for the emulator's sake) ran 13 minutes from the start t
    - the opening scenes and the tutorial fight in the church: the whole height of the picture, skinned characters, shadows;
    - the pause menu, a save and a load;
    - sound: speech, music and effects, from both speakers.
-4. If it stops or crashes, send the folder sdmc:/switch/dmc4-nx/logs.
+4. If it stops or crashes, send the folder sdmc:/switch/devilmc-nx/logs.
 
 Frame rate: with renut_ab.toml (30 s halves, target 1 does nothing), stand still in one busy place for 10 minutes or more
 and send the log. Then a console profile (README.txt, "Getting a console profile") from a busy fight: the hand-written

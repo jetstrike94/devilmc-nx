@@ -93,9 +93,8 @@ The folders game_root/ and dlc/ and the files deko3d_glsl.bin and deko3d_shaders
 installer and by the console) are made from your own copy of the game. They are not covered by these licenses and
 must not be shared.
 
-Devil May Cry is a trademark of CAPCOM CO., LTD. The program's icon is the game's cover artwork, (c) CAPCOM, and is not
-covered by these licenses. Nintendo Switch is a trademark of Nintendo. This project is not affiliated with or endorsed
-by either of them.
+Devil May Cry is a trademark of CAPCOM CO., LTD. The program's icon is plain text, with no artwork of the game.
+Nintendo Switch is a trademark of Nintendo. This project is not affiliated with or endorsed by either of them.
 '''
 
 

@@ -1,4 +1,4 @@
-# dmc4-nx: the shipped options with the test log on. Copy it next to the NRO as dmc4.toml.
+# devilmc-nx: exactly what ships (diagnostics off). Copy it next to the NRO as dmc4.toml.
 # Credits: Renut's renderer (its author permits reuse in these ports), the renut-nx ultimate base and the ports whose
 # fixes it carries (docs/ultimate-fixes.md), renut-nx, sa2-nx, NetherSX2_nx, battd_nx and the bejeweled3-nx / zuma
 # ports. GPL-3.0 where the sources are.
@@ -25,16 +25,6 @@ input_joycon_sideways_stick = true
 
 # Button mapping: the Switch buttons that press each Xbox button. Empty = default.
 # Buttons: A B X Y L R ZL ZR PLUS MINUS LSTICK RSTICK UP DOWN LEFT RIGHT SL SR NONE. Example: a = "B, ZR"
-
-# A test's log (dmc4-nx): logs/ next to the NRO, with Renut's report every 10 s (fps from its wall-clock lines).
-# Bring the logs folder back after a test. renut_play.toml is the same without it.
-log_level = "info"
-log_file_writer = true
-# L3 + R3 (both sticks pressed in together) shows or hides the profiler window: frame pacing, the game thread's CPU and
-# waits, Renut's render thread, the GPU, each thread's CPU. While it shows, a line a second goes to
-# logs/rex/rex_overlay.log. For stack sampling as well, put an empty file named perfil_pilas.flag next to the NRO
-# (configs/perfil_pilas.flag in the package) and start the game; delete it for normal runs.
-profiler_overlay_combo = true
 
 [input_p1]
 a = ""

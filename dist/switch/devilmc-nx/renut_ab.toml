@@ -1,4 +1,4 @@
-# dmc4-nx: renut.toml with the console profile. Copy it as dmc4.toml.
+# devilmc-nx: renut.toml with the in-run A/B. Copy it next to the NRO as dmc4.toml.
 # Credits: Renut's renderer (its author permits reuse in these ports), the renut-nx ultimate base and the ports whose
 # fixes it carries (docs/ultimate-fixes.md), renut-nx, sa2-nx, NetherSX2_nx, battd_nx and the bejeweled3-nx / zuma
 # ports. GPL-3.0 where the sources are.
@@ -26,7 +26,7 @@ input_joycon_sideways_stick = true
 # Button mapping: the Switch buttons that press each Xbox button. Empty = default.
 # Buttons: A B X Y L R ZL ZR PLUS MINUS LSTICK RSTICK UP DOWN LEFT RIGHT SL SR NONE. Example: a = "B, ZR"
 
-# A test's log (dmc4-nx): logs/ next to the NRO, with Renut's report every 10 s (fps from its wall-clock lines).
+# A test's log (devilmc-nx): logs/ next to the NRO, with Renut's report every 10 s (fps from its wall-clock lines).
 # Bring the logs folder back after a test. renut_play.toml is the same without it.
 log_level = "info"
 log_file_writer = true
@@ -36,10 +36,14 @@ log_file_writer = true
 # (configs/perfil_pilas.flag in the package) and start the game; delete it for normal runs.
 profiler_overlay_combo = true
 
-# A console profile (docs/optimising-functions.md, "Getting a console profile"): logs/rex/rex_profile.log, one report
-# every 10 s, every thread's CPU and every sampled pc. Play the slow scene, note the scene and the time, and keep the
-# ELF of this exact NRO (dmc4-nx.elf in the package). Sampling pauses busy threads, so read shares, not frame rates.
-switch_profile_stacks = true
+# The in-run A/B (banjo_renut_ab_targets): each target is switched off and on for 30 s each, in turn; the 10 s report
+# has a "[renut A/B]" line for each with its halves so far. Target 1 (banjo_renut_precise_barriers) is a Vulkan-only key:
+# it does nothing on the Switch, so its two halves are the control (the console's drift between halves).
+#   25 the lean executor (banjo_renut_fast_draw)      28 render-state numbers by content
+#   22 whole-buffer copies                            26 setters mark only changed values
+#   33 merged draws                                   42 mesh objects
+banjo_renut_ab_targets = "25,28,22,26,33,42,1"
+banjo_renut_ab_s = 30
 
 [input_p1]
 a = ""

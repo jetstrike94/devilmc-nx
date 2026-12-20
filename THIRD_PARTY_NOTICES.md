@@ -104,6 +104,6 @@ components are listed in its `NOTICES.md`.
 
 ## Trademarks
 
-Devil May Cry is a trademark of CAPCOM CO., LTD. The icons in this repository are plain text; the released NRO's icon is the game's
-cover artwork, © CAPCOM, and not under these licenses. Nintendo Switch is a trademark of Nintendo. Xbox 360 is a
+Devil May Cry is a trademark of CAPCOM CO., LTD. The icons in this repository and in the program are plain
+text, with no artwork of the game. Nintendo Switch is a trademark of Nintendo. Xbox 360 is a
 trademark of Microsoft. This project is not affiliated with or endorsed by any of them.

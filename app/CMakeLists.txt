@@ -1697,10 +1697,7 @@ if(REXGLUE_PLATFORM_SWITCH)
                      "${CMAKE_CURRENT_SOURCE_DIR}/dmc4_switch_defaults.toml"
                      "${CMAKE_CURRENT_SOURCE_DIR}/dmc4_switch.toml")
     endif()
-    set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/private_icon.jpg")  # not in git (2026-12-20)
-    if(NOT EXISTS "${RENUT_ICON}")
-        set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/dmc4_icon.jpg")
-    endif()
+    set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/dmc4_icon.jpg")
     set(RENUT_ICON_ARG)
     if(EXISTS "${RENUT_ICON}")
         set(RENUT_ICON_ARG ICON "${RENUT_ICON}")
@@ -1713,7 +1710,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     rexglue_switch_add_nro(renut
         NAME "${RENUT_GAME_NAME}"  # port 193: set once, above
         AUTHOR "jetstrike94"  # dmc4-nx (2026-12-19, the user): this port's author
-        VERSION "0.1.0"  # dmc4-nx (2026-12-17): the first builds; a plain text icon, or private_icon.jpg
+        VERSION "0.1.0"  # dmc4-nx (2026-12-17): the first builds; a plain text icon, no game art
         ${RENUT_ICON_ARG})
 endif()
 
