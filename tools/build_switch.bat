@@ -13,7 +13,7 @@ rem   folder's cache when it holds the other value. Unset, a new folder has them
 rem   (the option's Switch default), and GUARD_FORMS=ON sets them OFF (a guard needs its hooks). Each form has its own
 rem   PGO profile: pgo\ (hooked) and pgo-inplace\ (in place), docs/building.md.
 rem Uses the VS-bundled CMake/Ninja (Windows paths) and devkitA64 GCC via the toolchain file.
-rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept (tools\make_nro.ps1 finds them).
+rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept.
 if not defined VSROOT set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
 if not exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" set "VSROOT=C:\Program Files\Microsoft Visual Studio\18\Community"
 if not defined PYDIR set "PYDIR=%LOCALAPPDATA%\Programs\Python\Python311"

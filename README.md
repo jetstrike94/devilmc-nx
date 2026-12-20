@@ -8,29 +8,8 @@
 
 ## Install
 
-There is no ready-made program here: it would hold the game's own code. You make it once on a Windows PC, from your own disc,
-and a web page makes the rest.
-
-**1. Make `devilmc-nx.nro`** (Windows 10 or 11, 64-bit; 15 GB of free disk space; 16 GB of memory is better)
-
-- Visual Studio 2026 or its Build Tools, with "Desktop development with C++", "C++ CMake tools for Windows" and "C++ Clang
-  Compiler for Windows".
-- devkitPro with Switch Development, in `C:\devkitPro` (<https://devkitpro.org/wiki/Getting_Started>).
-- Python 3.11 or later, with three packages: `python -m pip install numpy xxhash pillow`.
-- Your Xbox 360 disc of Devil May Cry 4 as an `.iso`, or the folder it was extracted to. No title update.
-
-Put this repository in a short path without spaces, such as `C:\devilmc-nx`, and drop the `.iso` on `make_nro.bat`, or run:
-
-```powershell
-.\make_nro.bat "C:\games\Devil May Cry 4.iso"
-```
-
-It checks the tools and the game first and names what is missing. It downloads nothing and uploads nothing. It took 40
-minutes on a 16-thread processor; a stopped run goes on where it was. If drive D: does not have the folder the port was trained in, the script points that path at this folder while
-it builds, and takes it away after: GCC finds the speed profile by that path. `-NoPgo` leaves this out, and the game is slower.
-
-**2. Make the package** with the web installer, [devilmc-nx-installer](https://github.com/jetstrike94/devilmc-nx-installer). It
-runs in your browser and uploads nothing: give it the same disc and your `devilmc-nx.nro`. It makes the shaders and packs the
+**1. Make the package** with the web installer, [devilmc-nx-installer](https://github.com/jetstrike94/devilmc-nx-installer). It
+runs in your browser and uploads nothing: give it your Xbox 360 disc of the game. It makes the shaders and packs the
 game. The package goes to `switch/devilmc-nx/` on the SD card (about 6.5 GB); start the game from a forwarder made in Sphaira,
 with a 39-bit address space.
 

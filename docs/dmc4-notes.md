@@ -907,3 +907,12 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - Checked again: every commit of both repositories has Claude as author and committer; no line of the base's README, ultimate-fixes.md or LICENSE is missing; the base's credits are all in THIRD_PARTY_NOTICES.md.
 - **The user's own edits of 2026-12-20, 09:47, not committed and not changed here:** make_nro.bat and tools/make_nro.ps1 deleted, the readmes' parts about making the NRO taken out (a copy: out/user_edits_backup).
   Open: the installer page still asks the player for a devilmc-nx.nro, and nothing in the repository makes one in one run any more.
+
+## 38. The installer back to the ultimate base's (2026-12-20, the user)
+
+- The user: leave make_nro out, put the installer back to match the ultimate base, no added functionality. So notes 36's player-made NRO is gone: make_nro.bat and tools/make_nro.ps1 deleted here, and in the installer
+  the "add your NRO" step, lib/own_nro.js and `own_nro`. `release/devilmc-nx.nro` is in the release again, as the base's example has its NRO (the one with the plain icon).
+- The page, worker.js, lib/ (but the cache tag), serve.py, test/ and tools/ are the base's files (3f8d5d8), byte for byte but for line ends. Still this port's own: game.json, icon.png, the readme and notices, release/, and
+  the shader tools of the port's base copy (py/, wasm/renut_hlsl, wasm/uam, the bnx7 tag in lib/variants.js): the base's own stop at this game's shaders.
+- serve.py lost its two fixes for browser tests too (connections kept open, a longer queue): a test/browser.html run may stop with "Failed to fetch"; the page itself does not use that server for the game's files.
+- Notes 34 holds again: the release's NRO has 29,400 of the game's functions, recompiled (CAPCOM's copyright). Publishing is the user's decision; nothing is published.

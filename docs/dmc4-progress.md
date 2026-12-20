@@ -207,3 +207,4 @@ The session was interrupted overnight; work went on from 13:08, after the 10:00 
 - **Not published: the copyright check (notes 34) did not pass.** The NRO in the installer has the game's recompiled code in it. The source alone could go public after the open points there.
 - **A version without the game's code is ready to look at (notes 36):** make_nro.bat makes the NRO from the player's disc (tested in a fresh clone), the installer takes it. Nothing uploaded.
 - **Cover art out, the public name in the package files (notes 37).** Open: where the player's NRO comes from, now that the user has taken make_nro out. Not published.
+- **The installer is the ultimate base's again (notes 38):** no player-made NRO, make_nro gone, the NRO in release/. Not published.

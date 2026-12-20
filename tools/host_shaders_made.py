@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """devilmc-nx (2026-12-20): keeps the renderer's own shaders compiled (app/config/host_shaders), for a Switch build without
-DXC, SPIRV-Cross and the host uam (make_nro.bat: the player's PC has none of them). No shader of the game is among them:
+DXC, SPIRV-Cross and the host uam. No shader of the game is among them:
 they are app/src/renut_engine/gpu/shaders/host/*.hlsl, the renderer's own (resolves, copies, the upscaler, the menu...).
 
   python tools/host_shaders_made.py [<a Switch build's folder>]     copy them from a build that compiled them

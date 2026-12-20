@@ -7,7 +7,7 @@ rem Usage: call tools\pc_env.bat, then run cmake with %REX_CMAKE_COMPILERS%.
 rem shadow-nx (2026-12-12): this PC has Visual Studio 18 Community (not the Build Tools), its own clang (the "C++ Clang
 rem Compiler for Windows" component) and Python 3.11 in the user's AppData. From PowerShell run this file through
 rem $env:ComSpec: `cmd` there is devkitPro MSYS2's stub, which runs nothing.
-rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept (tools\make_nro.ps1 finds them).
+rem devilmc-nx (2026-12-20): VSROOT and PYDIR set before this file runs are kept.
 if not defined VSROOT set "VSROOT=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
 if not exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" set "VSROOT=C:\Program Files\Microsoft Visual Studio\18\Community"
 if exist "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" (

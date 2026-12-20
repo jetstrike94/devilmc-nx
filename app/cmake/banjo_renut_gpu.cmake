@@ -51,7 +51,7 @@ if(REXGLUE_PLATFORM_SWITCH)
     set(BANJO_DEKO3D_UAM "${CMAKE_SOURCE_DIR}/../out/deko3d_tools/uam-build/uam.exe" CACHE FILEPATH
         "uam (thirdparty/uam built for the PC) for the deko3d host shaders (tools/deko3d_build_tools.sh)")
     # devilmc-nx (2026-12-20): the host shaders already compiled (app/config/host_shaders, tools/host_shaders_made.py) for a
-    # PC without DXC, SPIRV-Cross and the host uam (make_nro.bat). Used only when they were made from this source.
+    # PC without DXC, SPIRV-Cross and the host uam. Used only when they were made from this source.
     set(_banjo_made_default OFF)
     if(NOT EXISTS "${CMAKE_SOURCE_DIR}/thirdparty/reblue-XenosRecomp/thirdparty/dxc-bin/bin/x64/dxc.exe")
         set(_banjo_made_default ON)
