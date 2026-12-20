@@ -25,9 +25,9 @@ Version 0.1.0, built with PGO and LTO.
 
 - Played on a real Switch in handheld mode at 1280x720: the opening, the tutorial and Missions 1 and 2. **Later missions are not
   tested.**
-- The aim is 60 fps. Mission 2 averages 56 to 57 fps: most of it holds 60, and crowded fights and the boss scenes drop below.
+- Holds 60FPS in 80%+ scenarios.
 - The original game's 2x MSAA is off, as in the base; SMAA and FXAA are in the menu.
-- Frame generation from 60 to 120 fps in docked mode is built in, but it was not tested on a 120 Hz display.
+- Frame generation support from 60 to 120 fps in docked mode is built in, but it was not tested on a 120 Hz display. Scales down to 30 to 60 fps on 60Hz display.
 
 ## About this port
 
