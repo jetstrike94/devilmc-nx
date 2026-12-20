@@ -21,11 +21,11 @@ with a 39-bit address space.
 
 ## State
 
-Version 0.1.0, built with PGO and LTO.
+Version 0.1.0, built with PGO and LTO. What is in it: [CHANGELOG.md](CHANGELOG.md).
 
 - Played on a real Switch in handheld mode at 1280x720: the opening, the tutorial and Missions 1 and 2. **Later missions are not
   tested.**
-- The aim is 60 fps. Mission 2 averages 56 to 57 fps: most of it holds 60, and crowded fights and the boss scenes drop below.
+- The aim is 60 fps. Mission 2 averages about 56 fps with SMAA on: most of it holds 60, and crowded fights and the boss scenes drop below.
 - The original game's 2x MSAA is off, as in the base; SMAA and FXAA are in the menu.
 - Frame generation from 60 to 120 fps in docked mode is built in, but it was not tested on a 120 Hz display.
 
