@@ -934,3 +934,4 @@ No error line but the old `ResolvePath(\\Device)`. Against run 10 (the same miss
 - **Game material in the source:** no file in the repository's whole history is one of the game's files (files up to 30 MB compared byte for byte). Of the port's own files (not the vendored libraries) 11 share 24 bytes or more with
   the executable: PNG headers, Xbox 360 API names, one C runtime message and one engine file name in these notes. No recompiled function. The NRO is another matter (notes 34) and is not in this repository.
 - The history still has the files taken out.
+- Later on 2026-12-20 both repositories were found public on GitHub, the installer served with GitHub Pages: notes 39's "PRIVATE" was true when written. The user's four README edits made on GitHub are merged here.
